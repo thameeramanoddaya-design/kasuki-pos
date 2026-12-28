@@ -1,0 +1,33 @@
+{
+  "name": "Kasuki POS - New Kasuki Family Restaurant",
+  "short_name": "Kasuki POS",
+  "description": "Fast, touch-friendly offline-first Point of Sale system for New Kasuki Family Restaurant, Ingiriya, Sri Lanka.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#14110f",
+  "theme_color": "#191512",
+  "lang": "en",
+  "categories": ["business", "food", "finance", "productivity"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
