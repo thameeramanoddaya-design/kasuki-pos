@@ -1679,6 +1679,7 @@
       saveJSON(STORAGE_KEYS.menu, state.menu);
       renderMenuManager();
       renderMenuGrid();
+      if (getSheetEndpoint() && navigator.onLine) pushMenuToSheet(true);
     }));
 
     $$('[data-edit-item]').forEach((b) => b.addEventListener('click', () => openMenuItemModal(b.dataset.editItem)));
@@ -1691,6 +1692,7 @@
       renderMenuManager();
       renderMenuGrid();
       toast('Menu item deleted');
+      if (getSheetEndpoint() && navigator.onLine) pushMenuToSheet(true);
     }));
   }
 
@@ -1903,43 +1905,70 @@
     }
   }
 
-  async function pushMenuToSheet() {
+  async function pushMenuToSheet(silent = false) {
     if (!getSheetEndpoint()) {
-      toast('Configure Google Apps Script URL in Settings first.', 'warning');
-      return;
+      if (!silent) toast('Configure Google Apps Script URL in Settings first.', 'warning');
+      return false;
+    }
+    if (!navigator.onLine) {
+      if (!silent) toast('Offline — menu saved locally. Push again when online.', 'warning');
+      return false;
     }
     try {
-      toast('Uploading menu to Google Sheets...');
+      if (!silent) toast('Uploading menu to Google Sheets...');
       const res = await postToSheet({ action: 'saveMenu', menu: state.menu });
-      toast(`Uploaded ${res.count ?? state.menu.length} menu items to Google Sheets!`, 'success');
+      state.lastSync = new Date().toISOString();
+      localStorage.setItem(STORAGE_KEYS.lastSync, state.lastSync);
+      updateSyncStatusUI();
+      if (!silent) {
+        toast(`Uploaded ${res.count ?? state.menu.length} menu items to Google Sheets!`, 'success');
+      } else {
+        toast('Menu & prices updated in Google Sheets!', 'success');
+      }
+      return true;
     } catch (err) {
-      toast(`Menu upload failed: ${err.message}`, 'error');
+      if (!silent) toast(`Menu upload failed: ${err.message}`, 'error');
+      else console.warn('Auto menu push failed:', err);
+      return false;
     }
   }
 
-  async function pullMenuFromSheet() {
+  async function pullMenuFromSheet(silent = false) {
     const url = getSheetEndpoint();
     if (!url) {
-      toast('Configure Google Apps Script URL in Settings first.', 'warning');
-      return;
+      if (!silent) toast('Configure Google Apps Script URL in Settings first.', 'warning');
+      return false;
+    }
+    if (!navigator.onLine) {
+      if (!silent) toast('Offline — using saved local menu.', 'warning');
+      return false;
     }
     try {
-      toast('Fetching menu from Google Sheets...');
+      if (!silent) toast('Fetching menu from Google Sheets...');
       const secret = encodeURIComponent(state.settings.sheetSecret || '');
       const sep = url.includes('?') ? '&' : '?';
       const res = await fetch(`${url}${sep}action=getMenu&secret=${secret}`, { redirect: 'follow' });
       const data = await res.json();
       if (!data.ok || !Array.isArray(data.menu) || data.menu.length === 0) {
-        throw new Error(data.error || 'No menu items found in sheet.');
+        if (!silent) throw new Error(data.error || 'No menu items found in sheet.');
+        return false;
       }
       state.menu = data.menu;
       saveJSON(STORAGE_KEYS.menu, state.menu);
       renderMenuGrid();
       renderComboShowcase();
       if (state.view === 'menu') renderMenuManager();
-      toast(`Pulled ${data.menu.length} menu items from Google Sheets!`, 'success');
+      state.lastSync = new Date().toISOString();
+      localStorage.setItem(STORAGE_KEYS.lastSync, state.lastSync);
+      updateSyncStatusUI();
+      if (!silent) {
+        toast(`Pulled ${data.menu.length} menu items from Google Sheets!`, 'success');
+      }
+      return true;
     } catch (err) {
-      toast(`Pull menu failed: ${err.message}`, 'error');
+      if (!silent) toast(`Pull menu failed: ${err.message}`, 'error');
+      else console.warn('Auto menu pull failed:', err);
+      return false;
     }
   }
 
@@ -2211,9 +2240,10 @@
       renderMenuGrid();
       renderComboShowcase();
       toast('Default menu restored!', 'success');
+      if (getSheetEndpoint() && navigator.onLine) pushMenuToSheet(true);
     });
-    $('#btn-pull-menu-sheet').addEventListener('click', pullMenuFromSheet);
-    $('#btn-push-menu-sheet').addEventListener('click', pushMenuToSheet);
+    $('#btn-pull-menu-sheet').addEventListener('click', () => pullMenuFromSheet(false));
+    $('#btn-push-menu-sheet').addEventListener('click', () => pushMenuToSheet(false));
 
     $('#form-menu-item').addEventListener('submit', (e) => {
       e.preventDefault();
@@ -2249,14 +2279,15 @@
       renderMenuGrid();
       renderComboShowcase();
       toast(editId ? 'Menu item updated!' : 'Menu item added!', 'success');
+      if (getSheetEndpoint() && navigator.onLine) pushMenuToSheet(true);
     });
 
     // Settings
     $('#btn-save-settings').addEventListener('click', saveSettingsFromForm);
     $('#btn-test-sheet').addEventListener('click', testSheetConnection);
     $('#btn-sync-offline').addEventListener('click', syncOfflineOrders);
-    $('#btn-settings-pull-menu').addEventListener('click', pullMenuFromSheet);
-    $('#btn-settings-push-menu').addEventListener('click', pushMenuToSheet);
+    $('#btn-settings-pull-menu').addEventListener('click', () => pullMenuFromSheet(false));
+    $('#btn-settings-push-menu').addEventListener('click', () => pushMenuToSheet(false));
 
     $('#btn-export-backup').addEventListener('click', () => {
       const backup = {
@@ -2380,6 +2411,14 @@
     updateSyncStatusUI();
     bindEvents();
     registerServiceWorker();
+
+    // Auto-sync latest prices/menu and any queued offline orders on startup
+    if (getSheetEndpoint() && navigator.onLine) {
+      pullMenuFromSheet(true);
+      if (state.orders.some((o) => !o.synced)) {
+        syncOfflineOrders();
+      }
+    }
   }
 
   if (document.readyState === 'loading') {
