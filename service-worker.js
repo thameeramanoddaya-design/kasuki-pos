@@ -2,7 +2,7 @@
  * Hosted cleanly on GitHub Pages using relative paths.
  */
 
-const CACHE_NAME = 'kasuki-pos-v2.0.0';
+const CACHE_NAME = 'kasuki-pos-v3.0.0';
 const APP_SHELL = [
   './',
   './index.html',

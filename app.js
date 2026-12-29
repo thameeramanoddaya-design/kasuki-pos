@@ -16,6 +16,7 @@
     settings: 'kasuki_pos_settings_v2',
     menu: 'kasuki_pos_menu_v2',
     orders: 'kasuki_pos_orders_v1',
+    returns: 'kasuki_pos_returns_v1',
     held: 'kasuki_pos_held_v1',
     token: 'kasuki_pos_token_v1',
     theme: 'kasuki_pos_theme_v1',
@@ -118,6 +119,7 @@
     settings: loadJSON(STORAGE_KEYS.settings, DEFAULT_SETTINGS, true),
     menu: loadJSON(STORAGE_KEYS.menu, DEFAULT_MENU),
     orders: loadJSON(STORAGE_KEYS.orders, []),
+    returns: loadJSON(STORAGE_KEYS.returns, []),
     heldOrders: loadJSON(STORAGE_KEYS.held, []),
     tokenState: loadJSON(STORAGE_KEYS.token, { date: getTodayStr(), next: 1 }),
     lastSync: localStorage.getItem(STORAGE_KEYS.lastSync) || '',
@@ -143,7 +145,9 @@
     previewDoc: 'bill',
     previewWidth: '80mm',
     previewKotLang: 'both',
-    detailOrderId: null
+    detailOrderId: null,
+    draftReturnItems: [],
+    draftReturnOrderId: ''
   };
 
   /* --------------------------------------------------------------------------
@@ -432,17 +436,23 @@
     badge.classList.toggle('hidden', pendingCount === 0);
 
     const rp = $('#report-pending-count');
-    if (rp) rp.textContent = String(pendingCount);
+    if (rp) rp.textContent = String(state.orders.filter((o) => !o.synced).length);
+    const retPending = state.returns.filter((r) => !r.synced).length;
+    const retp = $('#returns-pending-count');
+    if (retp) retp.textContent = String(retPending);
+    const totalPending = state.orders.filter((o) => !o.synced).length + retPending;
+    badge.textContent = String(totalPending);
+    badge.classList.toggle('hidden', totalPending === 0);
     const sp = $('#settings-pending-count');
-    if (sp) sp.textContent = String(pendingCount);
+    if (sp) sp.textContent = String(totalPending);
 
     const pill = $('#settings-sync-pill');
     if (pill) {
       if (!hasUrl) {
         pill.textContent = 'සම්බන්ධ නැත';
         pill.className = 'sync-pill';
-      } else if (pendingCount > 0) {
-        pill.textContent = `${pendingCount}ක් Sync නොවූ`;
+      } else if (totalPending > 0) {
+        pill.textContent = `${totalPending}ක් Sync නොවූ`;
         pill.className = 'sync-pill';
       } else {
         pill.textContent = online ? 'සම්බන්ධයි' : 'Offline';
@@ -471,6 +481,7 @@
     $$('.nav-tab').forEach((btn) => btn.classList.toggle('active', btn.dataset.view === viewName));
     $$('.view').forEach((sec) => sec.classList.toggle('active', sec.id === `view-${viewName}`));
     if (viewName === 'reports') renderReports();
+    if (viewName === 'returns') renderReturns();
     if (viewName === 'menu') renderMenuManager();
     if (viewName === 'settings') populateSettingsForm();
   }
@@ -1361,45 +1372,50 @@
     });
   }
 
-  function computeSoldItemsByCategory(orders) {
+  function computeSoldItemsByCategory(orders, returnsList = []) {
     const catById = {};
     state.menu.forEach((m) => { catById[m.id] = m.category; });
 
     const catMap = new Map();
     let grandUnits = 0;
 
+    function ensureEntry(it) {
+      const catId = it.category || catById[it.menuId] || 'other';
+      if (!catMap.has(catId)) {
+        catMap.set(catId, {
+          catId,
+          catName: getCategoryName(catId),
+          totalQty: 0,
+          returnQty: 0,
+          totalRev: 0,
+          items: new Map()
+        });
+      }
+      const catEntry = catMap.get(catId);
+      const itemKey = `${it.menuId || it.nameEn}|${it.sizeLabel || ''}`;
+      if (!catEntry.items.has(itemKey)) {
+        catEntry.items.set(itemKey, {
+          nameSi: it.nameSi || it.nameEn || '',
+          nameEn: it.nameEn || '',
+          sizeLabel: it.sizeLabel || '',
+          paidQty: 0,
+          freeQty: 0,
+          returnQty: 0,
+          totalQty: 0,
+          rev: 0
+        });
+      }
+      return { catEntry, itemEntry: catEntry.items.get(itemKey) };
+    }
+
     orders.forEach((order) => {
       (order.items || []).forEach((it) => {
-        const catId = it.category || catById[it.menuId] || 'other';
-        if (!catMap.has(catId)) {
-          catMap.set(catId, {
-            catId,
-            catName: getCategoryName(catId),
-            totalQty: 0,
-            totalRev: 0,
-            items: new Map()
-          });
-        }
-        const catEntry = catMap.get(catId);
+        const { catEntry, itemEntry } = ensureEntry(it);
         const qty = Number(it.qty) || 0;
         const rev = it.isFreeCombo ? 0 : (Number(it.price) || 0) * qty;
         grandUnits += qty;
         catEntry.totalQty += qty;
         catEntry.totalRev += rev;
-
-        const itemKey = `${it.menuId || it.nameEn}|${it.sizeLabel || ''}`;
-        if (!catEntry.items.has(itemKey)) {
-          catEntry.items.set(itemKey, {
-            nameSi: it.nameSi || it.nameEn || '',
-            nameEn: it.nameEn || '',
-            sizeLabel: it.sizeLabel || '',
-            paidQty: 0,
-            freeQty: 0,
-            totalQty: 0,
-            rev: 0
-          });
-        }
-        const itemEntry = catEntry.items.get(itemKey);
         if (it.isFreeCombo) itemEntry.freeQty += qty;
         else itemEntry.paidQty += qty;
         itemEntry.totalQty += qty;
@@ -1407,7 +1423,21 @@
       });
     });
 
-    // Preserve natural menu category order
+    returnsList.forEach((ret) => {
+      (ret.items || []).forEach((it) => {
+        const { catEntry, itemEntry } = ensureEntry(it);
+        const qty = Number(it.qty) || 0;
+        const rev = (Number(it.price) || 0) * qty;
+        grandUnits -= qty;
+        catEntry.returnQty += qty;
+        catEntry.totalQty -= qty;
+        catEntry.totalRev = Math.max(0, catEntry.totalRev - rev);
+        itemEntry.returnQty += qty;
+        itemEntry.totalQty -= qty;
+        itemEntry.rev = Math.max(0, itemEntry.rev - rev);
+      });
+    });
+
     const orderedCats = [];
     CATEGORIES.filter((c) => c.id !== 'all' && !c.isCombo).forEach((c) => {
       if (catMap.has(c.id)) orderedCats.push(catMap.get(c.id));
@@ -1420,15 +1450,15 @@
       cat.itemList = Array.from(cat.items.values()).sort((a, b) => b.totalQty - a.totalQty);
     });
 
-    return { categories: orderedCats, grandUnits };
+    return { categories: orderedCats, grandUnits: Math.max(0, grandUnits) };
   }
 
-  function renderSoldCategoryBreakdown(filteredOrders) {
+  function renderSoldCategoryBreakdown(filteredOrders, filteredReturns = []) {
     const wrap = $('#sold-category-breakdown');
     const badge = $('#sold-total-units-badge');
-    const { categories, grandUnits } = computeSoldItemsByCategory(filteredOrders);
+    const { categories, grandUnits } = computeSoldItemsByCategory(filteredOrders, filteredReturns);
 
-    badge.textContent = `මුළු ${grandUnits} ක් විකිණී ඇත`;
+    badge.textContent = `ශුද්ධ ${grandUnits} ක් විකිණී ඇත`;
 
     if (categories.length === 0) {
       wrap.innerHTML = `<div class="sold-cat-empty" style="grid-column:1/-1;">මෙම දිනයේ තවම කිසිදු ආහාරයක් විකිණී නොමැත.</div>`;
@@ -1436,16 +1466,16 @@
     }
 
     wrap.innerHTML = categories.map((cat) => {
-      const pct = grandUnits > 0 ? Math.round((cat.totalQty / grandUnits) * 100) : 0;
+      const pct = grandUnits > 0 ? Math.max(0, Math.round((cat.totalQty / grandUnits) * 100)) : 0;
       return `
         <div class="sold-cat-card">
           <div class="sold-cat-head">
             <div>
               <h4 class="sold-cat-title">${escapeHtml(cat.catName)}</h4>
-              <div class="sold-cat-sub">විකුණුම් වලින් ${pct}% ක්</div>
+              <div class="sold-cat-sub">විකුණුම් වලින් ${pct}%${cat.returnQty > 0 ? ` · <span class="sold-return-tag">රිටන්: ${cat.returnQty}</span>` : ''}</div>
             </div>
             <div class="sold-cat-stats">
-              <span class="sold-cat-qty">${cat.totalQty} ක්</span>
+              <span class="sold-cat-qty">${Math.max(0, cat.totalQty)} ක්</span>
               <span class="sold-cat-rev">${formatRs(cat.totalRev)}</span>
             </div>
           </div>
@@ -1455,10 +1485,10 @@
               <div class="sold-item-row">
                 <div class="sold-item-info">
                   <div class="sold-item-name sinhala-text">${escapeHtml(it.nameSi)}</div>
-                  <div class="sold-item-meta">${escapeHtml(it.sizeLabel)}${it.freeQty > 0 ? ` · නොමිලේ: ${it.freeQty}` : ''}</div>
+                  <div class="sold-item-meta">${escapeHtml(it.sizeLabel)}${it.freeQty > 0 ? ` · නොමිලේ: ${it.freeQty}` : ''}${it.returnQty > 0 ? ` · <span class="sold-return-tag">රිටන්: ${it.returnQty}</span>` : ''}</div>
                 </div>
                 <div class="sold-item-right">
-                  <span class="sold-item-count">${it.totalQty} ක්</span>
+                  <span class="sold-item-count">${Math.max(0, it.totalQty)} ක්</span>
                   <span class="sold-item-amt">${formatRs(it.rev)}</span>
                 </div>
               </div>
@@ -1478,33 +1508,37 @@
     }
 
     const filtered = getFilteredSales();
+    const dateVal = dateInput.value;
+    const dateReturns = state.returns.filter((r) => !dateVal || (r.date || getLocalDateFromISO(r.timestamp)) === dateVal);
     const totalSales = filtered.reduce((s, o) => s + (Number(o.grandTotal) || 0), 0);
+    const totalReturns = dateReturns.reduce((s, r) => s + (Number(r.refundTotal) || 0), 0);
+    const netSales = Math.max(0, totalSales - totalReturns);
     const totalOrders = filtered.length;
     const avgOrder = totalOrders > 0 ? Math.round(totalSales / totalOrders) : 0;
     const cashSales = filtered.filter((o) => o.paymentMethod === 'cash').reduce((s, o) => s + o.grandTotal, 0);
     const cardSales = filtered.filter((o) => o.paymentMethod === 'card').reduce((s, o) => s + o.grandTotal, 0);
-    const pendingAll = state.orders.filter((o) => !o.synced).length;
+    const pendingAll = state.orders.filter((o) => !o.synced).length + state.returns.filter((r) => !r.synced).length;
 
     $('#report-kpis').innerHTML = `
       <div class="kpi-card">
-        <span class="kpi-label">මුළු ආදායම</span>
+        <span class="kpi-label">මුළු විකුණුම්</span>
         <span class="kpi-value accent">${formatRs(totalSales)}</span>
-        <span class="kpi-sub">${dateInput.value || 'සියලු දින'}</span>
+        <span class="kpi-sub">බිල් ${totalOrders} · සාමාන්‍ය ${formatRs(avgOrder)}</span>
       </div>
       <div class="kpi-card">
-        <span class="kpi-label">මුළු බිල් ගණන</span>
-        <span class="kpi-value">${totalOrders}</span>
-        <span class="kpi-sub">සාමාන්‍ය ${formatRs(avgOrder)}</span>
+        <span class="kpi-label">රිටන් / ආපසු</span>
+        <span class="kpi-value ${totalReturns > 0 ? 'danger' : ''}">- ${formatRs(totalReturns)}</span>
+        <span class="kpi-sub">රිටන් ${dateReturns.length}</span>
       </div>
       <div class="kpi-card">
-        <span class="kpi-label">මුදල් විකුණුම්</span>
-        <span class="kpi-value success">${formatRs(cashSales)}</span>
-        <span class="kpi-sub">බිල් ${filtered.filter((o) => o.paymentMethod === 'cash').length}</span>
+        <span class="kpi-label">ශුද්ධ ආදායම (Net)</span>
+        <span class="kpi-value success">${formatRs(netSales)}</span>
+        <span class="kpi-sub">${dateVal || 'සියලු දින'}</span>
       </div>
       <div class="kpi-card">
-        <span class="kpi-label">කාඩ්පත් විකුණුම්</span>
-        <span class="kpi-value">${formatRs(cardSales)}</span>
-        <span class="kpi-sub">බිල් ${filtered.filter((o) => o.paymentMethod === 'card').length}</span>
+        <span class="kpi-label">මුදල් / කාඩ්පත්</span>
+        <span class="kpi-value">${formatRs(cashSales)}</span>
+        <span class="kpi-sub">කාඩ්පත්: ${formatRs(cardSales)}</span>
       </div>
       <div class="kpi-card">
         <span class="kpi-label">Sync නොවූ</span>
@@ -1534,7 +1568,7 @@
       `;
     }).join('');
 
-    renderSoldCategoryBreakdown(filtered);
+    renderSoldCategoryBreakdown(filtered, dateReturns);
 
     const tbody = $('#sales-table-body');
     const empty = $('#sales-empty-state');
@@ -1571,6 +1605,7 @@
               <button type="button" class="ci-action-btn" data-view-order="${escapeHtml(o.orderId)}">බලන්න</button>
               <button type="button" class="ci-action-btn" data-reprint-bill="${escapeHtml(o.orderId)}">බිල්</button>
               <button type="button" class="ci-action-btn" data-reprint-kot="${escapeHtml(o.orderId)}">KOT</button>
+              <button type="button" class="ci-action-btn del" data-return-order="${escapeHtml(o.orderId)}">රිටන්</button>
             </div>
           </td>
         </tr>
@@ -1586,6 +1621,361 @@
       const ord = state.orders.find((o) => o.orderId === b.dataset.reprintKot);
       if (ord) openPrintPreview(ord, 'kot');
     }));
+    $$('[data-return-order]').forEach((b) => b.addEventListener('click', () => openReturnModal(b.dataset.returnOrder)));
+  }
+
+  /* --------------------------------------------------------------------------
+     RETURNS / REFUNDS MODULE (රිටන් සහ ආපසු ගෙවීම්)
+  -------------------------------------------------------------------------- */
+  function generateReturnId() {
+    const d = new Date();
+    const stamp =
+      String(d.getFullYear()).slice(-2) +
+      String(d.getMonth() + 1).padStart(2, '0') +
+      String(d.getDate()).padStart(2, '0') + '-' +
+      String(d.getHours()).padStart(2, '0') +
+      String(d.getMinutes()).padStart(2, '0') +
+      String(d.getSeconds()).padStart(2, '0');
+    return `RET-${stamp}-${Math.random().toString(36).slice(2, 4).toUpperCase()}`;
+  }
+
+  function getFilteredReturns() {
+    const dateVal = $('#return-date-filter').value;
+    const q = ($('#returns-search').value || '').trim().toLowerCase();
+    const methodF = $('#returns-filter-method').value;
+
+    return state.returns.filter((r) => {
+      if (dateVal && (r.date || getLocalDateFromISO(r.timestamp)) !== dateVal) return false;
+      if (methodF !== 'all' && r.refundMethod !== methodF) return false;
+      if (q) {
+        const hay = [
+          r.returnId, r.originalOrderId, r.reason, r.note, r.targetLabel,
+          (r.items || []).map((i) => `${i.nameSi || ''} ${i.nameEn || ''}`).join(' ')
+        ].join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderReturns() {
+    updateSyncStatusUI();
+    const dateInput = $('#return-date-filter');
+    if (!dateInput.dataset.initialized) {
+      dateInput.value = getTodayStr();
+      dateInput.dataset.initialized = '1';
+    }
+
+    const filtered = getFilteredReturns();
+    const totalRefund = filtered.reduce((s, r) => s + (Number(r.refundTotal) || 0), 0);
+    const totalCount = filtered.length;
+    const totalUnits = filtered.reduce((s, r) => s + (r.items || []).reduce((a, i) => a + (Number(i.qty) || 0), 0), 0);
+    const cashRefund = filtered.filter((r) => r.refundMethod === 'cash').reduce((s, r) => s + (Number(r.refundTotal) || 0), 0);
+    const cardRefund = filtered.filter((r) => r.refundMethod === 'card').reduce((s, r) => s + (Number(r.refundTotal) || 0), 0);
+    const pendingRet = state.returns.filter((r) => !r.synced).length;
+
+    $('#returns-kpis').innerHTML = `
+      <div class="kpi-card">
+        <span class="kpi-label">මුළු ආපසු ගෙවීම්</span>
+        <span class="kpi-value danger">${formatRs(totalRefund)}</span>
+        <span class="kpi-sub">${dateInput.value || 'සියලු දින'}</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">රිටන් ගණන</span>
+        <span class="kpi-value">${totalCount}</span>
+        <span class="kpi-sub">අයිතම ${totalUnits}ක් ආපසු</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">මුදල් ආපසු</span>
+        <span class="kpi-value">${formatRs(cashRefund)}</span>
+        <span class="kpi-sub">කාඩ්පත්: ${formatRs(cardRefund)}</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Sync නොවූ රිටන්</span>
+        <span class="kpi-value ${pendingRet > 0 ? 'warning' : 'success'}">${pendingRet}</span>
+        <span class="kpi-sub">${pendingRet > 0 ? 'Sheet එකට යැවිය යුතුයි' : 'සියල්ල Save වී ඇත'}</span>
+      </div>
+    `;
+
+    const tbody = $('#returns-table-body');
+    const empty = $('#returns-empty-state');
+    if (filtered.length === 0) {
+      tbody.innerHTML = '';
+      empty.classList.remove('hidden');
+      return;
+    }
+    empty.classList.add('hidden');
+
+    tbody.innerHTML = filtered.map((r) => {
+      const itemsStr = (r.items || []).map((i) => `${i.qty}× ${i.nameSi || i.nameEn}`).join(', ');
+      const syncPill = r.synced
+        ? `<span class="pill pill-success">Save වූ</span>`
+        : `<span class="pill pill-warning">බලාපොරොත්තු</span>`;
+      return `
+        <tr>
+          <td><strong class="mono">${escapeHtml(r.returnId.slice(-8))}</strong><br><small style="color:var(--text-muted)">${escapeHtml(r.returnId)}</small></td>
+          <td>${escapeHtml(formatDateTime(r.timestamp))}</td>
+          <td class="mono">${escapeHtml(r.originalOrderId || 'Manual')}</td>
+          <td>${escapeHtml(r.reason || '-')}${r.note ? `<br><small style="color:var(--text-muted)">${escapeHtml(r.note)}</small>` : ''}</td>
+          <td>${escapeHtml(itemsStr)}</td>
+          <td><span class="pill pill-neutral">${escapeHtml(paymentLabel(r.refundMethod))}</span></td>
+          <td class="num mono" style="color:var(--danger);"><strong>- ${formatMoney(r.refundTotal)}</strong></td>
+          <td>${syncPill}</td>
+          <td class="actions-col">
+            <div class="row-actions">
+              <button type="button" class="ci-action-btn" data-print-return="${escapeHtml(r.returnId)}">රිසිට්</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    $$('[data-print-return]').forEach((b) => b.addEventListener('click', () => {
+      const ret = state.returns.find((r) => r.returnId === b.dataset.printReturn);
+      if (ret) printReturnReceipt(ret);
+    }));
+  }
+
+  function populateReturnManualSelectors() {
+    const itemSel = $('#ret-manual-item');
+    itemSel.innerHTML = state.menu.map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.nameSi || m.nameEn)}</option>`).join('');
+    updateReturnManualSizes();
+  }
+
+  function updateReturnManualSizes() {
+    const item = state.menu.find((m) => m.id === $('#ret-manual-item').value);
+    const sizeSel = $('#ret-manual-size');
+    if (!item) { sizeSel.innerHTML = ''; return; }
+    sizeSel.innerHTML = item.sizes.map((s) => `<option value="${escapeHtml(s.key)}">${escapeHtml(s.label)} — ${formatMoney(s.price)}</option>`).join('');
+  }
+
+  function openReturnModal(preselectOrderId = '') {
+    populateReturnManualSelectors();
+    const billSel = $('#ret-bill-select');
+    const recent = state.orders.slice(0, 60);
+    billSel.innerHTML = `<option value="">-- අතින් ආහාර තෝරන්න (Manual) --</option>` +
+      recent.map((o) => `<option value="${escapeHtml(o.orderId)}">${escapeHtml(o.tokenNumber || o.orderId.slice(-8))} · ${formatRs(o.grandTotal)} · ${escapeHtml(formatDateTime(o.timestamp))}</option>`).join('');
+
+    state.draftReturnOrderId = preselectOrderId || '';
+    billSel.value = state.draftReturnOrderId;
+    $('#ret-reason-input').value = '';
+    $('#ret-note').value = '';
+    $('#ret-refund-method').value = 'cash';
+
+    if (preselectOrderId) {
+      loadReturnItemsFromOrder(preselectOrderId);
+    } else {
+      state.draftReturnItems = [];
+      $('#ret-manual-picker').classList.remove('hidden');
+      renderReturnModalItems();
+    }
+    openModal('modal-return');
+  }
+
+  function loadReturnItemsFromOrder(orderId) {
+    const ord = state.orders.find((o) => o.orderId === orderId);
+    state.draftReturnOrderId = orderId;
+    if (!ord) {
+      state.draftReturnItems = [];
+      $('#ret-manual-picker').classList.remove('hidden');
+      renderReturnModalItems();
+      return;
+    }
+    $('#ret-refund-method').value = ord.paymentMethod || 'cash';
+    $('#ret-manual-picker').classList.add('hidden');
+    state.draftReturnItems = (ord.items || []).filter((it) => !it.isFreeCombo).map((it) => ({
+      menuId: it.menuId,
+      category: it.category,
+      nameSi: it.nameSi || it.nameEn,
+      nameEn: it.nameEn,
+      sizeKey: it.sizeKey,
+      sizeLabel: it.sizeLabel,
+      price: Number(it.price) || 0,
+      qty: Number(it.qty) || 1,
+      maxQty: Number(it.qty) || 1
+    }));
+    renderReturnModalItems();
+  }
+
+  function renderReturnModalItems() {
+    const box = $('#ret-items-list');
+    const total = state.draftReturnItems.reduce((s, it) => s + it.price * it.qty, 0);
+    $('#ret-grand-total').textContent = formatRs(total);
+
+    if (state.draftReturnItems.length === 0) {
+      box.innerHTML = `<div class="empty-state" style="padding:18px;"><p>ආපසු ගන්නා ආහාර තෝරන්න.</p></div>`;
+      return;
+    }
+
+    box.innerHTML = state.draftReturnItems.map((it, idx) => `
+      <div class="return-item-row">
+        <div class="return-item-info">
+          <strong class="sinhala-text">${escapeHtml(it.nameSi)}</strong>
+          <span>${escapeHtml(it.sizeLabel)} · ${formatRs(it.price)} × ${it.qty} = ${formatRs(it.price * it.qty)}</span>
+        </div>
+        <div class="qty-stepper">
+          <button type="button" class="qty-btn" data-ret-idx="${idx}" data-delta="-1">&minus;</button>
+          <span class="qty-val">${it.qty}</span>
+          <button type="button" class="qty-btn" data-ret-idx="${idx}" data-delta="1">+</button>
+        </div>
+        <button type="button" class="ci-action-btn del" data-ret-del="${idx}">&times;</button>
+      </div>
+    `).join('');
+
+    $$('[data-ret-idx]').forEach((b) => b.addEventListener('click', () => {
+      const idx = Number(b.dataset.retIdx);
+      const delta = Number(b.dataset.delta);
+      const it = state.draftReturnItems[idx];
+      if (!it) return;
+      const next = it.qty + delta;
+      if (it.maxQty && next > it.maxQty) { toast(`මුල් බිලේ උපරිම ගණන ${it.maxQty}කි.`, 'warning'); return; }
+      if (next <= 0) state.draftReturnItems.splice(idx, 1);
+      else it.qty = next;
+      renderReturnModalItems();
+    }));
+
+    $$('[data-ret-del]').forEach((b) => b.addEventListener('click', () => {
+      state.draftReturnItems.splice(Number(b.dataset.retDel), 1);
+      renderReturnModalItems();
+    }));
+  }
+
+  function buildReturnReceiptHtml(ret) {
+    const s = state.settings;
+    const rowsHtml = (ret.items || []).map((it) => `
+      <tr>
+        <td><div class="rcpt-bold">${escapeHtml(it.nameSi || it.nameEn)} (${escapeHtml(it.sizeLabel)})</div></td>
+        <td class="col-qty">${it.qty}</td>
+        <td class="col-amt">-${formatMoney(it.price * it.qty)}</td>
+      </tr>
+    `).join('');
+
+    return `
+      <div class="rcpt-center">
+        <h3 class="rcpt-title">${escapeHtml(s.businessName)}</h3>
+        <div class="rcpt-sub">${escapeHtml(s.address)}</div>
+        <div class="rcpt-sub">දුරකථන/WA: ${escapeHtml(s.phone)}</div>
+      </div>
+      <div class="kot-header-box" style="margin-top:6px;">
+        <h4>*** රිටන් රිසිට්පත ***</h4>
+      </div>
+      <div class="rcpt-meta"><span>රිටන්: <strong>${escapeHtml(ret.returnId.slice(-10))}</strong></span><span>${escapeHtml(formatTime(ret.timestamp))}</span></div>
+      <div class="rcpt-meta"><span>දිනය: ${escapeHtml(ret.date)}</span><span>ක්‍රමය: <strong>${escapeHtml(paymentLabel(ret.refundMethod))}</strong></span></div>
+      ${ret.originalOrderId ? `<div class="rcpt-sub"><strong>මුල් බිල:</strong> ${escapeHtml(ret.originalOrderId)}</div>` : ''}
+      ${ret.reason ? `<div class="rcpt-sub"><strong>හේතුව:</strong> ${escapeHtml(ret.reason)}</div>` : ''}
+      <hr class="rcpt-rule" />
+      <table class="rcpt-items-table">
+        <thead><tr><th>ආහාරය</th><th class="col-qty">ගණන</th><th class="col-amt">ආපසු</th></tr></thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+      <hr class="rcpt-rule" />
+      <div class="rcpt-sum-row grand"><span>ආපසු ගෙවූ මුදල</span><span>- ${formatRs(ret.refundTotal)}</span></div>
+      ${ret.note ? `<div class="rcpt-sub">සටහන: ${escapeHtml(ret.note)}</div>` : ''}
+      <div class="rcpt-footer"><div class="rcpt-bold">කසුකි POS — Return Copy</div></div>
+    `;
+  }
+
+  function printReturnReceipt(ret) {
+    applyPaperWidth(state.settings.paperWidth);
+    $('#print-area').innerHTML = `<div class="thermal-paper width-${state.settings.paperWidth}">${buildReturnReceiptHtml(ret)}</div>`;
+    window.print();
+  }
+
+  async function saveReturn(shouldPrint = false) {
+    if (state.draftReturnItems.length === 0) {
+      toast('කරුණාකර ආපසු ගන්නා අවම වශයෙන් එක් ආහාරයක් තෝරන්න.', 'warning');
+      return;
+    }
+    const reason = $('#ret-reason-input').value.trim() || 'පාරිභෝගිකයා අවලංගු කළා';
+    const refundTotal = state.draftReturnItems.reduce((s, it) => s + it.price * it.qty, 0);
+    const origOrder = state.orders.find((o) => o.orderId === state.draftReturnOrderId);
+
+    const record = {
+      returnId: generateReturnId(),
+      date: getTodayStr(),
+      timestamp: new Date().toISOString(),
+      originalOrderId: state.draftReturnOrderId || '',
+      orderMode: origOrder ? origOrder.orderMode : '',
+      targetLabel: origOrder
+        ? (origOrder.orderMode === 'dine-in' ? `Table ${origOrder.tableNumber}` : origOrder.tokenNumber || 'Delivery')
+        : 'Manual',
+      reason,
+      refundMethod: $('#ret-refund-method').value || 'cash',
+      returnedQty: state.draftReturnItems.reduce((s, i) => s + i.qty, 0),
+      items: structuredCloneSafe(state.draftReturnItems),
+      refundTotal,
+      note: $('#ret-note').value.trim(),
+      synced: false
+    };
+
+    state.returns.unshift(record);
+    saveJSON(STORAGE_KEYS.returns, state.returns);
+    closeModal('modal-return');
+    updateSyncStatusUI();
+    if (state.view === 'returns') renderReturns();
+    if (state.view === 'reports') renderReports();
+    toast(`රිටන් ${record.returnId.slice(-6)} සටහන් විය! (- ${formatRs(refundTotal)})`, 'success');
+
+    if (shouldPrint) printReturnReceipt(record);
+    if (getSheetEndpoint() && navigator.onLine) syncSingleReturn(record);
+  }
+
+  function exportReturnsCSV() {
+    const rows = getFilteredReturns();
+    if (rows.length === 0) { toast('Export කිරීමට රිටන් දත්ත නොමැත.', 'warning'); return; }
+    const headers = ['රිටන් අංකය', 'දිනය', 'වේලාව', 'මුල් බිල', 'හේතුව', 'ක්‍රමය', 'ආපසු ගත් ගණන', 'ආහාර', 'ආපසු මුදල (LKR)', 'සටහන'];
+    const lines = ['\uFEFF' + headers.join(',')];
+    rows.forEach((r) => {
+      const itemsStr = (r.items || []).map((i) => `${i.qty}x ${i.nameSi || i.nameEn} (${i.sizeLabel})`).join(' | ');
+      lines.push([r.returnId, r.date, formatTime(r.timestamp), r.originalOrderId, r.reason, paymentLabel(r.refundMethod), r.returnedQty, itemsStr, r.refundTotal, r.note]
+        .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
+    });
+    downloadFile(`kasuki-returns-${$('#return-date-filter').value || 'all'}.csv`, lines.join('\n'), 'text/csv;charset=utf-8');
+    toast('රිටන් CSV Export විය!', 'success');
+  }
+
+  async function syncSingleReturn(ret) {
+    if (!getSheetEndpoint() || !navigator.onLine) return false;
+    try {
+      await postToSheet({ action: 'saveReturn', returnRecord: ret });
+      const target = state.returns.find((r) => r.returnId === ret.returnId);
+      if (target) target.synced = true;
+      saveJSON(STORAGE_KEYS.returns, state.returns);
+      state.lastSync = new Date().toISOString();
+      localStorage.setItem(STORAGE_KEYS.lastSync, state.lastSync);
+      updateSyncStatusUI();
+      if (state.view === 'returns') renderReturns();
+      return true;
+    } catch {
+      updateSyncStatusUI();
+      return false;
+    }
+  }
+
+  async function syncOfflineReturns() {
+    if (!getSheetEndpoint() || !navigator.onLine) {
+      toast('Google Sheet URL එක සකසන්න හෝ අන්තර්ජාලය පරීක්ෂා කරන්න.', 'warning');
+      return;
+    }
+    const pending = state.returns.filter((r) => !r.synced);
+    if (pending.length === 0) { toast('සියලුම රිටන් දැනටමත් Sync වී ඇත!', 'success'); return; }
+    state.isSyncing = true;
+    updateSyncStatusUI();
+    try {
+      const res = await postToSheet({ action: 'syncReturns', returns: pending });
+      const ids = new Set(res.syncedIds || pending.map((r) => r.returnId));
+      state.returns.forEach((r) => { if (ids.has(r.returnId)) r.synced = true; });
+      saveJSON(STORAGE_KEYS.returns, state.returns);
+      state.lastSync = new Date().toISOString();
+      localStorage.setItem(STORAGE_KEYS.lastSync, state.lastSync);
+      toast(`රිටන් ${ids.size}ක් Sheet එකට Sync විය!`, 'success');
+    } catch (err) {
+      toast(`රිටන් Sync දෝෂය: ${err.message}`, 'error');
+    } finally {
+      state.isSyncing = false;
+      updateSyncStatusUI();
+      if (state.view === 'returns') renderReturns();
+    }
   }
 
   function openOrderDetail(orderId) {
@@ -1642,21 +2032,23 @@
 
   function exportItemsCSV() {
     const filtered = getFilteredSales();
-    const { categories } = computeSoldItemsByCategory(filtered);
+    const dateVal = $('#report-date-filter').value;
+    const dateReturns = state.returns.filter((r) => !dateVal || (r.date || getLocalDateFromISO(r.timestamp)) === dateVal);
+    const { categories } = computeSoldItemsByCategory(filtered, dateReturns);
     if (categories.length === 0) {
       toast('Export කිරීමට ආහාර දත්ත නොමැත.', 'warning');
       return;
     }
-    const headers = ['කාණ්ඩය', 'ආහාරය (සිංහල)', 'Food Item (EN)', 'ප්‍රමාණය', 'මුදලට විකුණුනු ගණන', 'කොම්බෝ නොමිලේ', 'මුළු ගණන', 'මුළු ආදායම (LKR)'];
+    const headers = ['කාණ්ඩය', 'ආහාරය (සිංහල)', 'Food Item (EN)', 'ප්‍රමාණය', 'මුදලට විකුණුනු ගණන', 'කොම්බෝ නොමිලේ', 'ආපසු ගත් ගණන (Return)', 'ශුද්ධ ගණන (Net Qty)', 'ශුද්ධ ආදායම (LKR)'];
     const csvLines = ['\uFEFF' + headers.join(',')];
     categories.forEach((cat) => {
       cat.itemList.forEach((it) => {
-        const vals = [cat.catName, it.nameSi, it.nameEn, it.sizeLabel, it.paidQty, it.freeQty, it.totalQty, it.rev]
+        const vals = [cat.catName, it.nameSi, it.nameEn, it.sizeLabel, it.paidQty, it.freeQty, it.returnQty, Math.max(0, it.totalQty), it.rev]
           .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`);
         csvLines.push(vals.join(','));
       });
     });
-    downloadFile(`kasuki-items-report-${$('#report-date-filter').value || 'all'}.csv`, csvLines.join('\n'), 'text/csv;charset=utf-8');
+    downloadFile(`kasuki-items-report-${dateVal || 'all'}.csv`, csvLines.join('\n'), 'text/csv;charset=utf-8');
     toast('ආහාර වාර්තා CSV Export විය!', 'success');
   }
 
@@ -1900,6 +2292,22 @@
         saveJSON(STORAGE_KEYS.orders, state.orders);
       }
 
+      // 2b. Merge Remote Returns with Local Unsynced Pending Returns (dedup by returnId)
+      if (Array.isArray(data.returns)) {
+        const retMap = new Map();
+        state.returns.filter((r) => !r.synced).forEach((r) => retMap.set(r.returnId, r));
+        data.returns.forEach((r) => {
+          if (!retMap.has(r.returnId)) retMap.set(r.returnId, { ...r, synced: true });
+        });
+        state.returns.forEach((r) => {
+          if (!retMap.has(r.returnId)) retMap.set(r.returnId, r);
+        });
+        state.returns = Array.from(retMap.values()).sort(
+          (a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0)
+        );
+        saveJSON(STORAGE_KEYS.returns, state.returns);
+      }
+
       // 3. Apply shared Settings from sheet (preserving local sheetUrl/secret!)
       if (data.settings && typeof data.settings === 'object') {
         state.settings = {
@@ -1919,6 +2327,7 @@
       renderComboShowcase();
       renderOrderContext();
       if (state.view === 'reports') renderReports();
+      if (state.view === 'returns') renderReturns();
       if (state.view === 'menu') renderMenuManager();
       if (state.view === 'settings') populateSettingsForm();
 
@@ -1963,26 +2372,36 @@
       return;
     }
     const pending = state.orders.filter((o) => !o.synced);
-    if (pending.length === 0) {
-      toast('සියලුම ඇණවුම් දැනටමත් Sync වී ඇත!', 'success');
+    const pendingReturns = state.returns.filter((r) => !r.synced);
+    if (pending.length === 0 && pendingReturns.length === 0) {
+      toast('සියලුම දත්ත දැනටමත් Sync වී ඇත!', 'success');
       return;
     }
     state.isSyncing = true;
     updateSyncStatusUI();
     try {
-      const result = await postToSheet({ action: 'syncOrders', orders: pending });
-      const syncedIds = new Set(result.syncedIds || pending.map((o) => o.orderId));
-      state.orders.forEach((o) => { if (syncedIds.has(o.orderId)) o.synced = true; });
-      saveJSON(STORAGE_KEYS.orders, state.orders);
+      if (pending.length > 0) {
+        const result = await postToSheet({ action: 'syncOrders', orders: pending });
+        const syncedIds = new Set(result.syncedIds || pending.map((o) => o.orderId));
+        state.orders.forEach((o) => { if (syncedIds.has(o.orderId)) o.synced = true; });
+        saveJSON(STORAGE_KEYS.orders, state.orders);
+      }
+      if (pendingReturns.length > 0) {
+        const retRes = await postToSheet({ action: 'syncReturns', returns: pendingReturns });
+        const retIds = new Set(retRes.syncedIds || pendingReturns.map((r) => r.returnId));
+        state.returns.forEach((r) => { if (retIds.has(r.returnId)) r.synced = true; });
+        saveJSON(STORAGE_KEYS.returns, state.returns);
+      }
       state.lastSync = new Date().toISOString();
       localStorage.setItem(STORAGE_KEYS.lastSync, state.lastSync);
-      toast(`ඇණවුම් ${syncedIds.size}ක් Google Sheet එකට Sync විය!`, 'success');
+      toast('Offline දත්ත Google Sheet එකට Sync විය!', 'success');
     } catch (err) {
       toast(`Sync අසාර්ථකයි: ${err.message}`, 'error');
     } finally {
       state.isSyncing = false;
       updateSyncStatusUI();
       if (state.view === 'reports') renderReports();
+      if (state.view === 'returns') renderReturns();
     }
   }
 
@@ -2268,6 +2687,36 @@
     $('#btn-export-items-csv').addEventListener('click', exportItemsCSV);
     $('#btn-sync-from-reports').addEventListener('click', syncOfflineOrders);
 
+    // Returns View & Modal
+    $('#return-date-filter').addEventListener('change', renderReturns);
+    $('#btn-return-today').addEventListener('click', () => { $('#return-date-filter').value = getTodayStr(); renderReturns(); });
+    $('#btn-return-all-dates').addEventListener('click', () => { $('#return-date-filter').value = ''; renderReturns(); });
+    $('#returns-search').addEventListener('input', renderReturns);
+    $('#returns-filter-method').addEventListener('change', renderReturns);
+    $('#btn-export-returns-csv').addEventListener('click', exportReturnsCSV);
+    $('#btn-sync-returns').addEventListener('click', syncOfflineReturns);
+    $('#btn-new-return').addEventListener('click', () => openReturnModal(''));
+
+    $('#ret-bill-select').addEventListener('change', (e) => loadReturnItemsFromOrder(e.target.value));
+    $('#ret-manual-item').addEventListener('change', updateReturnManualSizes);
+    $('#btn-ret-add-item').addEventListener('click', () => {
+      const item = state.menu.find((m) => m.id === $('#ret-manual-item').value);
+      if (!item) return;
+      const size = item.sizes.find((s) => s.key === $('#ret-manual-size').value) || item.sizes[0];
+      const existing = state.draftReturnItems.find((x) => x.menuId === item.id && x.sizeKey === size.key);
+      if (existing) existing.qty += 1;
+      else state.draftReturnItems.push({
+        menuId: item.id, category: item.category, nameSi: item.nameSi || item.nameEn, nameEn: item.nameEn,
+        sizeKey: size.key, sizeLabel: size.label, price: Number(size.price) || 0, qty: 1
+      });
+      renderReturnModalItems();
+    });
+    $$('#ret-reason-chips .chip-btn').forEach((chip) => chip.addEventListener('click', () => {
+      $('#ret-reason-input').value = chip.dataset.reason;
+    }));
+    $('#btn-save-return-only').addEventListener('click', () => saveReturn(false));
+    $('#btn-save-return-print').addEventListener('click', () => saveReturn(true));
+
     $('#btn-detail-print-bill').addEventListener('click', () => {
       const o = state.orders.find((x) => x.orderId === state.detailOrderId);
       if (o) { closeModal('modal-order-detail'); openPrintPreview(o, 'bill'); }
@@ -2346,6 +2795,7 @@
         settings: state.settings,
         menu: state.menu,
         orders: state.orders,
+        returns: state.returns,
         heldOrders: state.heldOrders,
         tokenState: state.tokenState
       };
@@ -2363,6 +2813,7 @@
           if (data.settings) { state.settings = { ...DEFAULT_SETTINGS, ...data.settings }; saveJSON(STORAGE_KEYS.settings, state.settings); }
           if (Array.isArray(data.menu)) { state.menu = data.menu; saveJSON(STORAGE_KEYS.menu, state.menu); }
           if (Array.isArray(data.orders)) { state.orders = data.orders; saveJSON(STORAGE_KEYS.orders, state.orders); }
+          if (Array.isArray(data.returns)) { state.returns = data.returns; saveJSON(STORAGE_KEYS.returns, state.returns); }
           if (Array.isArray(data.heldOrders)) { state.heldOrders = data.heldOrders; saveJSON(STORAGE_KEYS.held, state.heldOrders); }
           if (data.tokenState) { state.tokenState = data.tokenState; saveJSON(STORAGE_KEYS.token, state.tokenState); }
           populateSettingsForm();
@@ -2446,14 +2897,20 @@
     bindEvents();
     registerServiceWorker();
 
-    // Auto-sync entire database (Menu, Prices, Sales, Settings) from ANY device!
-    if (getSheetEndpoint() && navigator.onLine) {
-      if (state.orders.some((o) => !o.synced)) {
+    // Auto-sync entire database (Menu, Prices, Sales, Returns, Settings) from ANY device!
+    const runAutoSync = () => {
+      if (!getSheetEndpoint() || !navigator.onLine || state.isSyncing) return;
+      if (state.orders.some((o) => !o.synced) || state.returns.some((r) => !r.synced)) {
         syncOfflineOrders().then(() => pullAllFromSheet(true));
       } else {
         pullAllFromSheet(true);
       }
-    }
+    };
+    runAutoSync();
+    // Auto-refresh every 60 seconds while app is visible
+    setInterval(() => {
+      if (document.visibilityState === 'visible') runAutoSync();
+    }, 60000);
   }
 
   if (document.readyState === 'loading') {
