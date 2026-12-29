@@ -1,17 +1,20 @@
 /* ============================================================================
-   KASUKI POS — New Kasuki Family Restaurant (Ingiriya, Sri Lanka)
-   Modular Vanilla JS Single-Page App | Offline-First | Google Sheets Sync
+   කසුකි POS v2 — නිව් කසුකි ෆැමිලි රෙස්ටුරන්ට්, ඉංගිරිය
+   සම්පූර්ණ සිංහල | Offline-First | Google Sheets Cross-Device Cloud Database
 ============================================================================ */
 
 (() => {
   'use strict';
 
   /* --------------------------------------------------------------------------
-     CONSTANTS & DEFAULT DATA
+     CONFIGURATION — ඔබේ Google Apps Script Web App URL එක මෙහි දැමුවහොත්
+     කිසිදු සැකසුමකින් තොරව ඕනෑම දුරකථනයකින් සෘජුවම සම්බන්ධ වේ!
   -------------------------------------------------------------------------- */
+  const DEFAULT_SHEET_URL = '';
+
   const STORAGE_KEYS = {
-    settings: 'kasuki_pos_settings_v1',
-    menu: 'kasuki_pos_menu_v1',
+    settings: 'kasuki_pos_settings_v2',
+    menu: 'kasuki_pos_menu_v2',
     orders: 'kasuki_pos_orders_v1',
     held: 'kasuki_pos_held_v1',
     token: 'kasuki_pos_token_v1',
@@ -20,86 +23,86 @@
   };
 
   const DEFAULT_SETTINGS = {
-    businessName: 'New Kasuki Family Restaurant',
-    address: 'Panadura Road, Ingiriya, Sri Lanka (12440)',
+    businessName: 'නිව් කසුකි ෆැමිලි රෙස්ටුරන්ට්',
+    address: 'පානදුර පාර, ඉංගිරිය, ශ්‍රී ලංකාව (12440)',
     phone: '077 454 6886 / 076 718 6886',
     email: 'madukachathuranga99@gmail.com',
-    hours: 'Daily 10:00 AM - 11:00 PM',
-    footer: 'Thank you for dining with us! Please visit again.',
+    hours: 'දිනපතා පෙ.ව. 10:00 - ප.ව. 11:00',
+    footer: 'අප වෙත පැමිණි ඔබට ස්තුතියි! නැවත එන්න.',
     paperWidth: '80mm',
-    kotLang: 'both', // 'en' | 'si' | 'both'
+    kotLang: 'both', // 'si' | 'both' | 'en'
     tableCount: 15,
     defaultDeliveryFee: 0,
     autoPrintBill: true,
     soundFx: true,
-    sheetUrl: '',
+    sheetUrl: DEFAULT_SHEET_URL,
     sheetSecret: ''
   };
 
   const CATEGORIES = [
-    { id: 'all', name: 'All' },
-    { id: 'combos', name: 'Combos', isCombo: true },
-    { id: 'kottu', name: 'Kottu' },
-    { id: 'fried-rice', name: 'Fried Rice & Special Rice' },
-    { id: 'rice-curry', name: 'Rice & Curry (Lunch)' },
-    { id: 'noodles-soups', name: 'Noodles & Soups' },
-    { id: 'bites-curries', name: 'Bites & Curries' },
-    { id: 'desserts-beverages', name: 'Desserts & Beverages' }
+    { id: 'all', name: 'සියල්ල' },
+    { id: 'combos', name: 'කොම්බෝ දීමනා', isCombo: true },
+    { id: 'kottu', name: 'කොත්තු' },
+    { id: 'fried-rice', name: 'ෆ්‍රයිඩ් රයිස් සහ විශේෂ' },
+    { id: 'rice-curry', name: 'බත් සහ ව්‍යංජන' },
+    { id: 'noodles-soups', name: 'නූඩ්ල්ස් සහ සුප්' },
+    { id: 'bites-curries', name: 'බයිට්ස් සහ ව්‍යංජන' },
+    { id: 'desserts-beverages', name: 'අතුරුපස සහ බීම' }
   ];
 
   const DEFAULT_MENU = [
-    // Kottu
-    { id: 'kt-chicken', category: 'kottu', nameEn: 'Chicken Kottu', nameSi: 'චිකන් කොත්තු', desc: '', available: true, sizes: [{ key: 'R', label: 'Regular', price: 1100 }, { key: 'L', label: 'Large', price: 1550 }] },
-    { id: 'kt-egg', category: 'kottu', nameEn: 'Egg Kottu', nameSi: 'බිත්තර කොත්තු', desc: '', available: true, sizes: [{ key: 'R', label: 'Regular', price: 900 }, { key: 'L', label: 'Large', price: 1300 }] },
-    { id: 'kt-mixed', category: 'kottu', nameEn: 'Mixed Kottu', nameSi: 'මික්ස් කොත්තු', desc: '', available: true, sizes: [{ key: 'R', label: 'Regular', price: 1350 }, { key: 'L', label: 'Large', price: 1950 }] },
-    { id: 'kt-seafood', category: 'kottu', nameEn: 'Seafood Kottu', nameSi: 'සීෆුඩ් කොත්තු', desc: '', available: true, sizes: [{ key: 'R', label: 'Regular', price: 1450 }, { key: 'L', label: 'Large', price: 2050 }] },
-    { id: 'kt-cheese-chicken', category: 'kottu', nameEn: 'Cheese Chicken Kottu', nameSi: 'චීස් චිකන් කොත්තු', desc: '', available: true, sizes: [{ key: 'R', label: 'Regular', price: 1450 }, { key: 'L', label: 'Large', price: 2000 }] },
-    { id: 'kt-cheese-egg', category: 'kottu', nameEn: 'Cheese Egg Kottu', nameSi: 'චීස් බිත්තර කොත්තු', desc: '', available: true, sizes: [{ key: 'R', label: 'Regular', price: 1250 }, { key: 'L', label: 'Large', price: 1750 }] },
-    { id: 'kt-cheese-mixed', category: 'kottu', nameEn: 'Cheese Mixed Kottu', nameSi: 'චීස් මික්ස් කොත්තු', desc: '', available: true, sizes: [{ key: 'R', label: 'Regular', price: 1700 }, { key: 'L', label: 'Large', price: 2350 }] },
-    { id: 'kt-cheese-seafood', category: 'kottu', nameEn: 'Cheese Seafood Kottu', nameSi: 'චීස් සීෆුඩ් කොත්තු', desc: '', available: true, sizes: [{ key: 'R', label: 'Regular', price: 1800 }, { key: 'L', label: 'Large', price: 2450 }] },
+    // කොත්තු
+    { id: 'kt-chicken', category: 'kottu', nameEn: 'Chicken Kottu', nameSi: 'චිකන් කොත්තු', desc: '', available: true, sizes: [{ key: 'R', label: 'කුඩා', price: 1100 }, { key: 'L', label: 'ලොකු', price: 1550 }] },
+    { id: 'kt-egg', category: 'kottu', nameEn: 'Egg Kottu', nameSi: 'බිත්තර කොත්තු', desc: '', available: true, sizes: [{ key: 'R', label: 'කුඩා', price: 900 }, { key: 'L', label: 'ලොකු', price: 1300 }] },
+    { id: 'kt-mixed', category: 'kottu', nameEn: 'Mixed Kottu', nameSi: 'මික්ස් කොත්තු', desc: '', available: true, sizes: [{ key: 'R', label: 'කුඩා', price: 1350 }, { key: 'L', label: 'ලොකු', price: 1950 }] },
+    { id: 'kt-seafood', category: 'kottu', nameEn: 'Seafood Kottu', nameSi: 'සීෆුඩ් කොත්තු', desc: '', available: true, sizes: [{ key: 'R', label: 'කුඩා', price: 1450 }, { key: 'L', label: 'ලොකු', price: 2050 }] },
+    { id: 'kt-cheese-chicken', category: 'kottu', nameEn: 'Cheese Chicken Kottu', nameSi: 'චීස් චිකන් කොත්තු', desc: '', available: true, sizes: [{ key: 'R', label: 'කුඩා', price: 1450 }, { key: 'L', label: 'ලොකු', price: 2000 }] },
+    { id: 'kt-cheese-egg', category: 'kottu', nameEn: 'Cheese Egg Kottu', nameSi: 'චීස් බිත්තර කොත්තු', desc: '', available: true, sizes: [{ key: 'R', label: 'කුඩා', price: 1250 }, { key: 'L', label: 'ලොකු', price: 1750 }] },
+    { id: 'kt-cheese-mixed', category: 'kottu', nameEn: 'Cheese Mixed Kottu', nameSi: 'චීස් මික්ස් කොත්තු', desc: '', available: true, sizes: [{ key: 'R', label: 'කුඩා', price: 1700 }, { key: 'L', label: 'ලොකු', price: 2350 }] },
+    { id: 'kt-cheese-seafood', category: 'kottu', nameEn: 'Cheese Seafood Kottu', nameSi: 'චීස් සීෆුඩ් කොත්තු', desc: '', available: true, sizes: [{ key: 'R', label: 'කුඩා', price: 1800 }, { key: 'L', label: 'ලොකු', price: 2450 }] },
 
-    // Fried Rice & Special Rice
-    { id: 'fr-chicken', category: 'fried-rice', nameEn: 'Chicken Fried Rice', nameSi: 'චිකන් ෆ්‍රයිඩ් රයිස්', desc: '', available: true, sizes: [{ key: 'R', label: 'Regular', price: 1050 }, { key: 'L', label: 'Large', price: 1500 }] },
-    { id: 'fr-egg', category: 'fried-rice', nameEn: 'Egg Fried Rice', nameSi: 'බිත්තර ෆ්‍රයිඩ් රයිස්', desc: '', available: true, sizes: [{ key: 'R', label: 'Regular', price: 850 }, { key: 'L', label: 'Large', price: 1250 }] },
-    { id: 'fr-mixed', category: 'fried-rice', nameEn: 'Mixed Fried Rice', nameSi: 'මික්ස් ෆ්‍රයිඩ් රයිස්', desc: '', available: true, sizes: [{ key: 'R', label: 'Regular', price: 1350 }, { key: 'L', label: 'Large', price: 1900 }] },
-    { id: 'fr-seafood', category: 'fried-rice', nameEn: 'Seafood Fried Rice', nameSi: 'සීෆුඩ් ෆ්‍රයිඩ් රයිස්', desc: '', available: true, sizes: [{ key: 'R', label: 'Regular', price: 1450 }, { key: 'L', label: 'Large', price: 2050 }] },
-    { id: 'fr-jeera', category: 'fried-rice', nameEn: 'Jeera Rice', nameSi: 'ජීරා රයිස්', desc: '', available: true, sizes: [{ key: 'R', label: 'Regular', price: 850 }, { key: 'L', label: 'Large', price: 1250 }] },
-    { id: 'fr-biriyani', category: 'fried-rice', nameEn: 'Chicken Biriyani', nameSi: 'චිකන් බිරියානි', desc: 'Chicken Leg, Egg, Salad, Raita', available: true, sizes: [{ key: 'S', label: 'Full', price: 1450 }] },
+    // ෆ්‍රයිඩ් රයිස් සහ විශේෂ රයිස්
+    { id: 'fr-chicken', category: 'fried-rice', nameEn: 'Chicken Fried Rice', nameSi: 'චිකන් ෆ්‍රයිඩ් රයිස්', desc: '', available: true, sizes: [{ key: 'R', label: 'කුඩා', price: 1050 }, { key: 'L', label: 'ලොකු', price: 1500 }] },
+    { id: 'fr-egg', category: 'fried-rice', nameEn: 'Egg Fried Rice', nameSi: 'බිත්තර ෆ්‍රයිඩ් රයිස්', desc: '', available: true, sizes: [{ key: 'R', label: 'කුඩා', price: 850 }, { key: 'L', label: 'ලොකු', price: 1250 }] },
+    { id: 'fr-mixed', category: 'fried-rice', nameEn: 'Mixed Fried Rice', nameSi: 'මික්ස් ෆ්‍රයිඩ් රයිස්', desc: '', available: true, sizes: [{ key: 'R', label: 'කුඩා', price: 1350 }, { key: 'L', label: 'ලොකු', price: 1900 }] },
+    { id: 'fr-seafood', category: 'fried-rice', nameEn: 'Seafood Fried Rice', nameSi: 'සීෆුඩ් ෆ්‍රයිඩ් රයිස්', desc: '', available: true, sizes: [{ key: 'R', label: 'කුඩා', price: 1450 }, { key: 'L', label: 'ලොකු', price: 2050 }] },
+    { id: 'fr-jeera', category: 'fried-rice', nameEn: 'Jeera Rice', nameSi: 'ජීරා රයිස්', desc: '', available: true, sizes: [{ key: 'R', label: 'කුඩා', price: 850 }, { key: 'L', label: 'ලොකු', price: 1250 }] },
+    { id: 'fr-biriyani', category: 'fried-rice', nameEn: 'Chicken Biriyani', nameSi: 'චිකන් බිරියානි', desc: 'චිකන් ලෙග්, බිත්තර, සලාද, රයිතා', available: true, sizes: [{ key: 'S', label: 'සම්පූර්ණ', price: 1450 }] },
 
-    // Rice & Curry (Lunch)
-    { id: 'rc-fish', category: 'rice-curry', nameEn: 'Fish Rice & Curry', nameSi: 'මාළු බත් සහ ව්‍යංජන', desc: 'Lunch Special', available: true, sizes: [{ key: 'S', label: 'Plate', price: 650 }] },
-    { id: 'rc-chicken', category: 'rice-curry', nameEn: 'Chicken Rice & Curry', nameSi: 'චිකන් බත් සහ ව්‍යංජන', desc: 'Lunch Special', available: true, sizes: [{ key: 'S', label: 'Plate', price: 750 }] },
-    { id: 'rc-egg', category: 'rice-curry', nameEn: 'Egg Rice & Curry', nameSi: 'බිත්තර බත් සහ ව්‍යංජන', desc: 'Lunch Special', available: true, sizes: [{ key: 'S', label: 'Plate', price: 550 }] },
-    { id: 'rc-veg', category: 'rice-curry', nameEn: 'Vegetable Rice & Curry', nameSi: 'එළවළු බත් සහ ව්‍යංජන', desc: 'Lunch Special', available: true, sizes: [{ key: 'S', label: 'Plate', price: 480 }] },
+    // බත් සහ ව්‍යංජන (දිවා ආහාර)
+    { id: 'rc-fish', category: 'rice-curry', nameEn: 'Fish Rice & Curry', nameSi: 'මාළු බත් සහ ව්‍යංජන', desc: 'දිවා ආහාර විශේෂ', available: true, sizes: [{ key: 'S', label: 'පිඟාන', price: 650 }] },
+    { id: 'rc-chicken', category: 'rice-curry', nameEn: 'Chicken Rice & Curry', nameSi: 'චිකන් බත් සහ ව්‍යංජන', desc: 'දිවා ආහාර විශේෂ', available: true, sizes: [{ key: 'S', label: 'පිඟාන', price: 750 }] },
+    { id: 'rc-egg', category: 'rice-curry', nameEn: 'Egg Rice & Curry', nameSi: 'බිත්තර බත් සහ ව්‍යංජන', desc: 'දිවා ආහාර විශේෂ', available: true, sizes: [{ key: 'S', label: 'පිඟාන', price: 550 }] },
+    { id: 'rc-veg', category: 'rice-curry', nameEn: 'Vegetable Rice & Curry', nameSi: 'එළවළු බත් සහ ව්‍යංජන', desc: 'දිවා ආහාර විශේෂ', available: true, sizes: [{ key: 'S', label: 'පිඟාන', price: 480 }] },
 
-    // Noodles & Soups
-    { id: 'ns-chicken', category: 'noodles-soups', nameEn: 'Chicken Fried Noodles', nameSi: 'චිකන් ෆ්‍රයිඩ් නූඩ්ල්ස්', desc: '', available: true, sizes: [{ key: 'R', label: 'Regular', price: 1050 }, { key: 'L', label: 'Large', price: 1500 }] },
-    { id: 'ns-seafood', category: 'noodles-soups', nameEn: 'Seafood Fried Noodles', nameSi: 'සීෆුඩ් ෆ්‍රයිඩ් නූඩ්ල්ස්', desc: '', available: true, sizes: [{ key: 'R', label: 'Regular', price: 1450 }, { key: 'L', label: 'Large', price: 2000 }] },
-    { id: 'ns-mixed', category: 'noodles-soups', nameEn: 'Mixed Fried Noodles', nameSi: 'මික්ස් ෆ්‍රයිඩ් නූඩ්ල්ස්', desc: '', available: true, sizes: [{ key: 'R', label: 'Regular', price: 1350 }, { key: 'L', label: 'Large', price: 1900 }] },
-    { id: 'ns-soup', category: 'noodles-soups', nameEn: 'Hot and Sour Soup', nameSi: 'හොට් ඇන්ඩ් සවර් සුප්', desc: '', available: true, sizes: [{ key: 'S', label: 'Bowl', price: 950 }] },
+    // නූඩ්ල්ස් සහ සුප්
+    { id: 'ns-chicken', category: 'noodles-soups', nameEn: 'Chicken Fried Noodles', nameSi: 'චිකන් ෆ්‍රයිඩ් නූඩ්ල්ස්', desc: '', available: true, sizes: [{ key: 'R', label: 'කුඩා', price: 1050 }, { key: 'L', label: 'ලොකු', price: 1500 }] },
+    { id: 'ns-seafood', category: 'noodles-soups', nameEn: 'Seafood Fried Noodles', nameSi: 'සීෆුඩ් ෆ්‍රයිඩ් නූඩ්ල්ස්', desc: '', available: true, sizes: [{ key: 'R', label: 'කුඩා', price: 1450 }, { key: 'L', label: 'ලොකු', price: 2000 }] },
+    { id: 'ns-mixed', category: 'noodles-soups', nameEn: 'Mixed Fried Noodles', nameSi: 'මික්ස් ෆ්‍රයිඩ් නූඩ්ල්ස්', desc: '', available: true, sizes: [{ key: 'R', label: 'කුඩා', price: 1350 }, { key: 'L', label: 'ලොකු', price: 1900 }] },
+    { id: 'ns-soup', category: 'noodles-soups', nameEn: 'Hot and Sour Soup', nameSi: 'හොට් ඇන්ඩ් සවර් සුප්', desc: '', available: true, sizes: [{ key: 'S', label: 'කෝප්පය', price: 950 }] },
 
-    // Bites & Curries
-    { id: 'bc-chili-chicken', category: 'bites-curries', nameEn: 'Chili Chicken', nameSi: 'චිලී චිකන්', desc: '', available: true, sizes: [{ key: 'S', label: 'Portion', price: 1550 }] },
-    { id: 'bc-devilled-chicken', category: 'bites-curries', nameEn: 'Devilled Chicken', nameSi: 'ඩෙවිල්ඩ් චිකන්', desc: '', available: true, sizes: [{ key: 'S', label: 'Portion', price: 1650 }] },
-    { id: 'bc-devilled-pork', category: 'bites-curries', nameEn: 'Devilled Pork', nameSi: 'ඩෙවිල්ඩ් පෝක්', desc: '', available: true, sizes: [{ key: 'S', label: 'Portion', price: 1850 }] },
-    { id: 'bc-devilled-fish', category: 'bites-curries', nameEn: 'Devilled Fish', nameSi: 'ඩෙවිල්ඩ් ෆිෂ්', desc: '', available: true, sizes: [{ key: 'S', label: 'Portion', price: 1750 }] },
-    { id: 'bc-hbc', category: 'bites-curries', nameEn: 'Hot Butter Cuttlefish', nameSi: 'හොට් බටර් කට්ල්ෆිෂ්', desc: 'House Signature', available: true, sizes: [{ key: 'S', label: 'Portion', price: 2150 }] },
+    // බයිට්ස් සහ ව්‍යංජන
+    { id: 'bc-chili-chicken', category: 'bites-curries', nameEn: 'Chili Chicken', nameSi: 'චිලී චිකන්', desc: '', available: true, sizes: [{ key: 'S', label: 'එකක්', price: 1550 }] },
+    { id: 'bc-devilled-chicken', category: 'bites-curries', nameEn: 'Devilled Chicken', nameSi: 'ඩෙවිල්ඩ් චිකන්', desc: '', available: true, sizes: [{ key: 'S', label: 'එකක්', price: 1650 }] },
+    { id: 'bc-devilled-pork', category: 'bites-curries', nameEn: 'Devilled Pork', nameSi: 'ඩෙවිල්ඩ් පෝක්', desc: '', available: true, sizes: [{ key: 'S', label: 'එකක්', price: 1850 }] },
+    { id: 'bc-devilled-fish', category: 'bites-curries', nameEn: 'Devilled Fish', nameSi: 'ඩෙවිල්ඩ් ෆිෂ්', desc: '', available: true, sizes: [{ key: 'S', label: 'එකක්', price: 1750 }] },
+    { id: 'bc-hbc', category: 'bites-curries', nameEn: 'Hot Butter Cuttlefish', nameSi: 'හොට් බටර් කට්ල්ෆිෂ්', desc: 'විශේෂ ආහාරය', available: true, sizes: [{ key: 'S', label: 'එකක්', price: 2150 }] },
 
-    // Desserts & Beverages
-    { id: 'db-watalappan', category: 'desserts-beverages', nameEn: 'Watalappan', nameSi: 'වටලප්පන්', desc: '', available: true, sizes: [{ key: 'S', label: 'Cup', price: 380 }] },
-    { id: 'db-fruit-salad', category: 'desserts-beverages', nameEn: 'Fruit Salad', nameSi: 'පළතුරු සලාද', desc: '', available: true, sizes: [{ key: 'S', label: 'Bowl', price: 420 }] },
-    { id: 'db-ice-cream', category: 'desserts-beverages', nameEn: 'Ice Cream', nameSi: 'අයිස් ක්‍රීම්', desc: '', available: true, sizes: [{ key: 'S', label: 'Scoop', price: 400 }] },
+    // අතුරුපස සහ බීම
+    { id: 'db-watalappan', category: 'desserts-beverages', nameEn: 'Watalappan', nameSi: 'වටලප්පන්', desc: '', available: true, sizes: [{ key: 'S', label: 'කප්', price: 380 }] },
+    { id: 'db-fruit-salad', category: 'desserts-beverages', nameEn: 'Fruit Salad', nameSi: 'පළතුරු සලාද', desc: '', available: true, sizes: [{ key: 'S', label: 'කෝප්පය', price: 420 }] },
+    { id: 'db-ice-cream', category: 'desserts-beverages', nameEn: 'Ice Cream', nameSi: 'අයිස් ක්‍රීම්', desc: '', available: true, sizes: [{ key: 'S', label: 'ස්කූප්', price: 400 }] },
     { id: 'db-soda', category: 'desserts-beverages', nameEn: 'Coca-Cola / Sprite', nameSi: 'කොකා-කෝලා / ස්ප්‍රයිට්', desc: '', available: true, sizes: [{ key: '500ml', label: '500ml', price: 250 }, { key: '1.5L', label: '1.5L', price: 600 }] },
-    { id: 'db-juice', category: 'desserts-beverages', nameEn: 'Fresh Juice', nameSi: 'නැවුම් පළතුරු යුෂ', desc: '', available: true, sizes: [{ key: 'S', label: 'Glass', price: 450 }] },
-    { id: 'db-water', category: 'desserts-beverages', nameEn: 'Mineral Water', nameSi: 'පානීය ජල බෝතලය', desc: '1L Bottle', available: true, sizes: [{ key: 'S', label: 'Bottle', price: 150 }] }
+    { id: 'db-juice', category: 'desserts-beverages', nameEn: 'Fresh Juice', nameSi: 'නැවුම් පළතුරු යුෂ', desc: '', available: true, sizes: [{ key: 'S', label: 'වීදුරුව', price: 450 }] },
+    { id: 'db-water', category: 'desserts-beverages', nameEn: 'Mineral Water', nameSi: 'පානීය ජල බෝතලය', desc: '1L බෝතලය', available: true, sizes: [{ key: 'S', label: 'බෝතලය', price: 150 }] }
   ];
 
   const COMBO_OFFERS = [
     {
       id: 'combo-2lmix-1rck',
-      title: 'Buy 2 Large Mix Rice + 1 Regular Chicken Kottu FREE',
-      desc: 'Adds 2 × Mixed Fried Rice (Large) and 1 × Chicken Kottu (Regular) at Rs. 0',
-      tag: 'BEST DEAL',
+      title: 'ලොකු මික්ස් රයිස් 2ක් ගන්න — කුඩා චිකන් කොත්තු 1ක් නොමිලේ!',
+      desc: 'මික්ස් ෆ්‍රයිඩ් රයිස් (ලොකු) × 2 සහ චිකන් කොත්තු (කුඩා) × 1 (රු. 0) ස්වයංක්‍රීයව එකතු වේ',
+      tag: 'හොඳම දීමනාව',
       items: [
         { menuId: 'fr-mixed', sizeKey: 'L', qty: 2, free: false },
         { menuId: 'kt-chicken', sizeKey: 'R', qty: 1, free: true }
@@ -120,37 +123,38 @@
     lastSync: localStorage.getItem(STORAGE_KEYS.lastSync) || '',
     theme: localStorage.getItem(STORAGE_KEYS.theme) || 'dark',
 
-    // Active POS Cart
-    orderMode: 'dine-in', // 'dine-in' | 'takeaway' | 'delivery'
+    orderMode: 'dine-in',
     tableNumber: 1,
     deliveryInfo: { name: '', phone: '', address: '', fee: 0 },
     cart: [],
-    discountType: 'rs', // 'rs' | 'pct'
+    discountType: 'rs',
     discountValue: 0,
     activeHeldId: null,
 
-    // UI Filters
     selectedCategory: 'all',
     searchQuery: '',
     isSyncing: false,
     deferredInstallPrompt: null,
 
-    // Modal Context
     editingNoteIndex: null,
     checkoutMethod: 'cash',
     checkoutKotLang: 'both',
     previewOrder: null,
-    previewDoc: 'bill', // 'bill' | 'kot'
+    previewDoc: 'bill',
     previewWidth: '80mm',
     previewKotLang: 'both',
     detailOrderId: null
   };
 
   /* --------------------------------------------------------------------------
-     HELPERS & UTILITIES
+     HELPERS
   -------------------------------------------------------------------------- */
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+  function structuredCloneSafe(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
 
   function loadJSON(key, fallback, mergeDefaults = false) {
     try {
@@ -169,14 +173,9 @@
   function saveJSON(key, value) {
     try {
       localStorage.setItem(key, JSON.stringify(value));
-    } catch (err) {
-      console.warn('localStorage save failed:', err);
-      toast('Storage almost full — export a backup soon.', 'warning');
+    } catch {
+      toast('ගබඩා ඉඩ පිරෙමින් පවතී — ඉක්මනින් Backup එකක් ගන්න.', 'warning');
     }
-  }
-
-  function structuredCloneSafe(obj) {
-    return JSON.parse(JSON.stringify(obj));
   }
 
   function escapeHtml(str) {
@@ -189,30 +188,23 @@
   }
 
   function formatMoney(num) {
-    const n = Math.round(Number(num) || 0);
-    return n.toLocaleString('en-LK');
+    return Math.round(Number(num) || 0).toLocaleString('en-LK');
   }
 
   function formatRs(num) {
-    return `Rs. ${formatMoney(num)}`;
+    return `රු. ${formatMoney(num)}`;
   }
 
   function getTodayStr() {
     const d = new Date();
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
   function getLocalDateFromISO(isoStr) {
     if (!isoStr) return getTodayStr();
     const d = new Date(isoStr);
     if (Number.isNaN(d.getTime())) return getTodayStr();
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
   function formatTime(isoStr) {
@@ -268,16 +260,19 @@
 
   function getCategoryName(catId) {
     const c = CATEGORIES.find((x) => x.id === catId);
-    return c ? c.name : catId;
+    return c ? c.name : 'වෙනත්';
   }
 
   function modeLabel(mode) {
-    if (mode === 'takeaway') return 'Takeaway';
-    if (mode === 'delivery') return 'Delivery';
-    return 'Dine-In';
+    if (mode === 'takeaway') return 'ගෙන යාම';
+    if (mode === 'delivery') return 'ඩෙලිවරි';
+    return 'මෙහි ආහාර';
   }
 
-  // Subtle Web Audio API click beep (no external mp3 files needed!)
+  function paymentLabel(method) {
+    return method === 'card' ? 'කාඩ්පත්' : 'මුදල්';
+  }
+
   let audioCtx = null;
   function playTapSound(pitch = 620) {
     if (!state.settings.soundFx) return;
@@ -296,9 +291,7 @@
       gain.connect(audioCtx.destination);
       osc.start();
       osc.stop(audioCtx.currentTime + 0.06);
-    } catch {
-      // Ignore audio block errors on iOS before gesture
-    }
+    } catch {}
   }
 
   function toast(message, type = 'info') {
@@ -313,7 +306,7 @@
       el.style.transform = 'translateY(8px)';
       el.style.transition = '180ms ease';
       setTimeout(() => el.remove(), 200);
-    }, 2600);
+    }, 2800);
   }
 
   function openModal(id) {
@@ -324,6 +317,23 @@
   function closeModal(id) {
     const el = document.getElementById(id);
     if (el) el.classList.add('hidden');
+  }
+
+  // URL parameter auto-connect (?sheet=https://...&secret=...)
+  function applyUrlDatabaseParams() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const sheetParam = (params.get('sheet') || params.get('db') || '').trim();
+      const secretParam = (params.get('secret') || '').trim();
+      if (sheetParam && sheetParam.startsWith('https://script.google.com/')) {
+        state.settings.sheetUrl = sheetParam;
+        if (secretParam) state.settings.sheetSecret = secretParam;
+        saveJSON(STORAGE_KEYS.settings, state.settings);
+        // Clean URL bar so bookmarking stays neat while keeping config saved
+        window.history.replaceState({}, document.title, window.location.pathname);
+        toast('Google Sheet දත්ත ගබඩාව ස්වයංක්‍රීයව සම්බන්ධ විය!', 'success');
+      }
+    } catch {}
   }
 
   /* --------------------------------------------------------------------------
@@ -371,7 +381,7 @@
   }
 
   /* --------------------------------------------------------------------------
-     THEME & HEADER SYNC
+     THEME & STATUS
   -------------------------------------------------------------------------- */
   function applyTheme(theme) {
     state.theme = theme === 'light' ? 'light' : 'dark';
@@ -382,12 +392,12 @@
   }
 
   function applyPaperWidth(width) {
-    const w = width === '58mm' ? '58mm' : '80mm';
-    document.documentElement.setAttribute('data-paper-width', w);
+    document.documentElement.setAttribute('data-paper-width', width === '58mm' ? '58mm' : '80mm');
   }
 
   function updateHeaderBranding() {
-    $('#header-brand-sub').textContent = `${state.settings.businessName.replace('Family Restaurant', '').trim()} · Ingiriya`;
+    const short = (state.settings.businessName || 'නිව් කසුකි').replace('ෆැමිලි රෙස්ටුරන්ට්', '').trim();
+    $('#header-brand-sub').textContent = `${short} · ඉංගිරිය`;
     applyPaperWidth(state.settings.paperWidth);
   }
 
@@ -403,19 +413,19 @@
     dot.className = 'status-dot';
     if (state.isSyncing) {
       dot.classList.add('syncing');
-      label.textContent = 'Syncing...';
+      label.textContent = 'Sync වෙමින්...';
     } else if (!hasUrl) {
       dot.classList.add('offline');
-      label.textContent = online ? 'Local Mode' : 'Offline Mode';
+      label.textContent = online ? 'දේශීයව Save' : 'Offline';
     } else if (!online) {
       dot.classList.add('offline');
-      label.textContent = 'Offline Queue';
+      label.textContent = 'Offline පෝලිම';
     } else if (pendingCount > 0) {
       dot.classList.add('offline');
-      label.textContent = 'Sync Pending';
+      label.textContent = 'Sync අවශ්‍යයි';
     } else {
       dot.classList.add('online');
-      label.textContent = 'Sheets Live';
+      label.textContent = 'Sheet සජීවී';
     }
 
     badge.textContent = String(pendingCount);
@@ -429,19 +439,19 @@
     const pill = $('#settings-sync-pill');
     if (pill) {
       if (!hasUrl) {
-        pill.textContent = 'Not Configured';
+        pill.textContent = 'සම්බන්ධ නැත';
         pill.className = 'sync-pill';
       } else if (pendingCount > 0) {
-        pill.textContent = `${pendingCount} Pending`;
+        pill.textContent = `${pendingCount}ක් Sync නොවූ`;
         pill.className = 'sync-pill';
       } else {
-        pill.textContent = online ? 'Connected' : 'Offline';
+        pill.textContent = online ? 'සම්බන්ධයි' : 'Offline';
         pill.className = online ? 'sync-pill connected' : 'sync-pill';
       }
     }
 
     const lastEl = $('#settings-last-sync');
-    if (lastEl) lastEl.textContent = state.lastSync ? formatDateTime(state.lastSync) : 'Never';
+    if (lastEl) lastEl.textContent = state.lastSync ? formatDateTime(state.lastSync) : 'තවම නැත';
   }
 
   function updateHeldBadge() {
@@ -458,19 +468,15 @@
   -------------------------------------------------------------------------- */
   function switchView(viewName) {
     state.view = viewName;
-    $$('.nav-tab').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.view === viewName);
-    });
-    $$('.view').forEach((sec) => {
-      sec.classList.toggle('active', sec.id === `view-${viewName}`);
-    });
+    $$('.nav-tab').forEach((btn) => btn.classList.toggle('active', btn.dataset.view === viewName));
+    $$('.view').forEach((sec) => sec.classList.toggle('active', sec.id === `view-${viewName}`));
     if (viewName === 'reports') renderReports();
     if (viewName === 'menu') renderMenuManager();
     if (viewName === 'settings') populateSettingsForm();
   }
 
   /* --------------------------------------------------------------------------
-     ORDER MODES (DINE-IN, TAKEAWAY, DELIVERY)
+     ORDER MODES
   -------------------------------------------------------------------------- */
   function setOrderMode(mode) {
     state.orderMode = mode;
@@ -479,11 +485,9 @@
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-selected', String(active));
     });
-
     if (mode === 'delivery' && !state.deliveryInfo.name && state.settings.defaultDeliveryFee > 0) {
       state.deliveryInfo.fee = Number(state.settings.defaultDeliveryFee) || 0;
     }
-
     renderOrderContext();
     renderCart();
     playTapSound(520);
@@ -497,31 +501,31 @@
     const delStrip = $('#delivery-strip');
 
     if (state.orderMode === 'dine-in') {
-      lbl.textContent = 'TABLE';
-      val.textContent = `Table ${state.tableNumber}`;
-      cartBadge.textContent = 'Dine-In';
-      cartTarget.textContent = `Table ${state.tableNumber}`;
+      lbl.textContent = 'මේසය';
+      val.textContent = `මේසය ${state.tableNumber}`;
+      cartBadge.textContent = 'මෙහි ආහාර';
+      cartTarget.textContent = `මේසය ${state.tableNumber}`;
       delStrip.classList.add('hidden');
     } else if (state.orderMode === 'takeaway') {
       const tok = peekNextToken();
-      lbl.textContent = 'TOKEN';
+      lbl.textContent = 'ටෝකන්';
       val.textContent = tok;
-      cartBadge.textContent = 'Takeaway';
-      cartTarget.textContent = `Token ${tok}`;
+      cartBadge.textContent = 'ගෙන යාම';
+      cartTarget.textContent = `ටෝකන් ${tok}`;
       delStrip.classList.add('hidden');
     } else {
-      const feeText = state.deliveryInfo.fee > 0 ? `Rs. ${formatMoney(state.deliveryInfo.fee)}` : 'Free';
-      lbl.textContent = 'DELIVERY';
-      val.textContent = state.deliveryInfo.name ? `${state.deliveryInfo.name} (${feeText})` : `Set Customer (${feeText})`;
-      cartBadge.textContent = 'Delivery';
-      cartTarget.textContent = state.deliveryInfo.name || 'Add Customer';
+      const feeText = state.deliveryInfo.fee > 0 ? formatRs(state.deliveryInfo.fee) : 'නොමිලේ';
+      lbl.textContent = 'ඩෙලිවරි';
+      val.textContent = state.deliveryInfo.name ? `${state.deliveryInfo.name} (${feeText})` : `විස්තර දාන්න (${feeText})`;
+      cartBadge.textContent = 'ඩෙලිවරි';
+      cartTarget.textContent = state.deliveryInfo.name || 'පාරිභෝගිකයා';
       delStrip.classList.remove('hidden');
       $('#ds-name').textContent = state.deliveryInfo.name
         ? `${state.deliveryInfo.name} · ${state.deliveryInfo.phone || ''}`
-        : 'Customer details required';
+        : 'පාරිභෝගික විස්තර අවශ්‍යයි';
       $('#ds-detail').textContent = state.deliveryInfo.address
-        ? `${state.deliveryInfo.address} · Fee: ${state.deliveryInfo.fee > 0 ? formatRs(state.deliveryInfo.fee) : 'Free Delivery'}`
-        : 'Tap Edit to enter name, phone, address & fee';
+        ? `${state.deliveryInfo.address} · ගාස්තුව: ${state.deliveryInfo.fee > 0 ? formatRs(state.deliveryInfo.fee) : 'නොමිලේ'}`
+        : 'නම, දුරකථන, ලිපිනය සහ ගාස්තුව ඇතුළත් කරන්න';
     }
   }
 
@@ -532,7 +536,7 @@
     } else if (state.orderMode === 'delivery') {
       openDeliveryModal();
     } else {
-      toast(`Next Takeaway Token: ${peekNextToken()} (auto-increments on checkout)`);
+      toast(`ඊළඟ ටෝකන් අංකය: ${peekNextToken()}`);
     }
   }
 
@@ -546,11 +550,11 @@
       const isSelected = state.tableNumber === t;
       const cls = ['table-tile', isSelected ? 'selected' : '', held ? 'occupied' : ''].filter(Boolean).join(' ');
       const statusText = held
-        ? `${formatRs(calcTotals(held.cart, held.discountType, held.discountValue, 'dine-in', 0).grandTotal)}`
-        : 'Available';
+        ? formatRs(calcTotals(held.cart, held.discountType, held.discountValue, 'dine-in', 0).grandTotal)
+        : 'තිබේ';
       html += `
         <button type="button" class="${cls}" data-table="${t}">
-          <span class="table-num">T${t}</span>
+          <span class="table-num">මේසය ${t}</span>
           <span class="table-status">${escapeHtml(statusText)}</span>
         </button>
       `;
@@ -582,7 +586,7 @@
   }
 
   /* --------------------------------------------------------------------------
-     MENU RENDERING & COMBOS
+     MENU & COMBOS
   -------------------------------------------------------------------------- */
   function renderCategoryBar() {
     const bar = $('#category-bar');
@@ -613,14 +617,10 @@
       if (!menuItem) continue;
       const sizeObj = menuItem.sizes.find((s) => s.key === cItem.sizeKey) || menuItem.sizes[0];
       if (!sizeObj) continue;
-      if (cItem.free) {
-        savings += sizeObj.price * cItem.qty;
-      } else {
-        paidTotal += sizeObj.price * cItem.qty;
-      }
+      if (cItem.free) savings += sizeObj.price * cItem.qty;
+      else paidTotal += sizeObj.price * cItem.qty;
       resolved.push({ menuItem, sizeObj, qty: cItem.qty, free: cItem.free });
     }
-
     return { paidTotal, savings, resolved };
   }
 
@@ -628,7 +628,6 @@
     const wrap = $('#combo-showcase');
     const q = state.searchQuery.trim().toLowerCase();
     const show = state.selectedCategory === 'combos' || (state.selectedCategory === 'all' && !q);
-
     if (!show) {
       wrap.innerHTML = '';
       return;
@@ -641,13 +640,13 @@
           <div class="combo-info">
             <div class="combo-badge-row">
               <span class="combo-tag">${escapeHtml(combo.tag)}</span>
-              <span class="combo-save-pill">SAVE ${formatRs(savings)}</span>
+              <span class="combo-save-pill">ඉතිරිය ${formatRs(savings)}</span>
             </div>
             <h3 class="combo-title">${escapeHtml(combo.title)}</h3>
             <p class="combo-desc">${escapeHtml(combo.desc)}</p>
           </div>
           <button type="button" class="combo-add-btn" data-combo-id="${escapeHtml(combo.id)}">
-            <span>+ Add Combo</span>
+            <span>+ එකතු කරන්න</span>
             <small class="mono">${formatRs(paidTotal)}</small>
           </button>
         </div>
@@ -668,24 +667,18 @@
 
     const q = state.searchQuery.trim().toLowerCase();
     const filtered = state.menu.filter((item) => {
-      if (state.selectedCategory !== 'all' && item.category !== state.selectedCategory) {
-        return false;
-      }
+      if (state.selectedCategory !== 'all' && item.category !== state.selectedCategory) return false;
       if (!q) return true;
       return (
-        item.nameEn.toLowerCase().includes(q) ||
         (item.nameSi || '').toLowerCase().includes(q) ||
+        (item.nameEn || '').toLowerCase().includes(q) ||
         (item.desc || '').toLowerCase().includes(q) ||
         getCategoryName(item.category).toLowerCase().includes(q)
       );
     });
 
     if (filtered.length === 0) {
-      grid.innerHTML = `
-        <div class="empty-state" style="grid-column: 1 / -1;">
-          <p>No menu items found for "${escapeHtml(state.searchQuery)}"</p>
-        </div>
-      `;
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><p>"${escapeHtml(state.searchQuery)}" සඳහා ආහාර හමු නොවීය.</p></div>`;
       return;
     }
 
@@ -698,29 +691,27 @@
         const s = item.sizes[0];
         buttonsHtml = `
           <button type="button" class="single-add-btn" data-add-item="${escapeHtml(item.id)}" data-size="${escapeHtml(s.key)}">
-            <span class="single-add-label">+ Add</span>
+            <span class="single-add-label">+ එකතු කරන්න</span>
             <span class="size-price">${formatRs(s.price)}</span>
           </button>
         `;
       } else {
-        buttonsHtml = `<div class="size-btn-row">` + item.sizes.map((s) => {
-          return `
-            <button type="button" class="size-btn" data-add-item="${escapeHtml(item.id)}" data-size="${escapeHtml(s.key)}">
-              <span class="size-label">${escapeHtml(s.label)}</span>
-              <span class="size-price">${formatMoney(s.price)}</span>
-            </button>
-          `;
-        }).join('') + `</div>`;
+        buttonsHtml = `<div class="size-btn-row">` + item.sizes.map((s) => `
+          <button type="button" class="size-btn" data-add-item="${escapeHtml(item.id)}" data-size="${escapeHtml(s.key)}">
+            <span class="size-label">${escapeHtml(s.label)}</span>
+            <span class="size-price">${formatMoney(s.price)}</span>
+          </button>
+        `).join('') + `</div>`;
       }
 
       return `
         <article class="menu-card ${soldOut ? 'sold-out' : ''}" data-card-id="${escapeHtml(item.id)}">
           <div class="menu-card-top">
             <span class="menu-card-cat">${escapeHtml(catName)}</span>
-            <h3 class="menu-card-name">${escapeHtml(item.nameEn)}</h3>
-            <span class="menu-card-si">${escapeHtml(item.nameSi || '')}</span>
+            <h3 class="menu-card-name sinhala-text">${escapeHtml(item.nameSi || item.nameEn)}</h3>
+            <span class="menu-card-si">${escapeHtml(item.nameEn)}</span>
             ${item.desc ? `<span class="menu-card-desc">${escapeHtml(item.desc)}</span>` : ''}
-            ${soldOut ? `<span class="menu-card-soldout-tag">Sold Out</span>` : ''}
+            ${soldOut ? `<span class="menu-card-soldout-tag">අවසන්</span>` : ''}
           </div>
           ${buttonsHtml}
         </article>
@@ -741,7 +732,7 @@
   }
 
   /* --------------------------------------------------------------------------
-     CART OPERATIONS
+     CART
   -------------------------------------------------------------------------- */
   function addToCart(menuId, sizeKey) {
     const item = state.menu.find((m) => m.id === menuId);
@@ -749,21 +740,16 @@
     const sizeObj = item.sizes.find((s) => s.key === sizeKey) || item.sizes[0];
     if (!sizeObj) return;
 
-    // Merge with existing regular non-free line with empty note
     const existing = state.cart.find(
-      (c) =>
-        c.menuId === item.id &&
-        c.sizeKey === sizeObj.key &&
-        !c.isFreeCombo &&
-        !c.note
+      (c) => c.menuId === item.id && c.sizeKey === sizeObj.key && !c.isFreeCombo && !c.note
     );
-
     if (existing) {
       existing.qty += 1;
     } else {
       state.cart.push({
         lineId: `${item.id}_${sizeObj.key}_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
         menuId: item.id,
+        category: item.category,
         nameEn: item.nameEn,
         nameSi: item.nameSi || item.nameEn,
         sizeKey: sizeObj.key,
@@ -776,7 +762,6 @@
         comboName: ''
       });
     }
-
     renderCart();
     playTapSound(680);
   }
@@ -785,9 +770,8 @@
     const combo = COMBO_OFFERS.find((c) => c.id === comboId);
     if (!combo) return;
     const { resolved, savings } = computeComboPricing(combo);
-
     if (resolved.length === 0) {
-      toast('Combo items not found in menu. Reset default menu to restore.', 'warning');
+      toast('කොම්බෝ අයිතම මෙනුවේ හමු නොවීය.', 'warning');
       return;
     }
 
@@ -796,6 +780,7 @@
         state.cart.push({
           lineId: `free_${r.menuItem.id}_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
           menuId: r.menuItem.id,
+          category: r.menuItem.category,
           nameEn: r.menuItem.nameEn,
           nameSi: r.menuItem.nameSi || r.menuItem.nameEn,
           sizeKey: r.sizeObj.key,
@@ -803,24 +788,20 @@
           price: 0,
           originalPrice: Number(r.sizeObj.price) || 0,
           qty: r.qty,
-          note: 'FREE COMBO',
+          note: 'කොම්බෝ නොමිලේ',
           isFreeCombo: true,
           comboName: combo.title
         });
       } else {
         const existing = state.cart.find(
-          (c) =>
-            c.menuId === r.menuItem.id &&
-            c.sizeKey === r.sizeObj.key &&
-            !c.isFreeCombo &&
-            !c.note
+          (c) => c.menuId === r.menuItem.id && c.sizeKey === r.sizeObj.key && !c.isFreeCombo && !c.note
         );
-        if (existing) {
-          existing.qty += r.qty;
-        } else {
+        if (existing) existing.qty += r.qty;
+        else {
           state.cart.push({
             lineId: `${r.menuItem.id}_${r.sizeObj.key}_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
             menuId: r.menuItem.id,
+            category: r.menuItem.category,
             nameEn: r.menuItem.nameEn,
             nameSi: r.menuItem.nameSi || r.menuItem.nameEn,
             sizeKey: r.sizeObj.key,
@@ -838,7 +819,7 @@
 
     renderCart();
     playTapSound(760);
-    toast(`Combo added! Saved ${formatRs(savings)}`, 'success');
+    toast(`කොම්බෝ එකතු විය! ඉතිරිය ${formatRs(savings)}`, 'success');
   }
 
   function updateCartQty(idx, delta) {
@@ -869,7 +850,7 @@
     $$('#disc-type-rs, #disc-type-pct').forEach((b) => b.classList.toggle('active', b.dataset.disc === 'rs'));
     renderOrderContext();
     renderCart();
-    if (!silent) toast('Order cleared');
+    if (!silent) toast('ඇණවුම හිස් කරන ලදී');
   }
 
   function renderCart() {
@@ -877,16 +858,16 @@
     const count = getCartItemCount();
     const totals = getCurrentTotals();
 
-    $('#cart-item-count').textContent = `${count} ${count === 1 ? 'item' : 'items'}`;
+    $('#cart-item-count').textContent = `අයිතම ${count}`;
     $('#mcb-count').textContent = String(count);
     $('#mcb-total').textContent = formatRs(totals.grandTotal);
 
     if (state.cart.length === 0) {
       container.innerHTML = `
         <div class="cart-empty">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-          <p>Order is empty</p>
-          <small>Tap any item or combo on the menu to begin billing.</small>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+          <p>ඇණවුම හිස්ය</p>
+          <small>බිල් කිරීම ආරම්භ කිරීමට ඕනෑම ආහාරයක් තෝරන්න.</small>
         </div>
       `;
     } else {
@@ -897,41 +878,35 @@
           <div class="cart-item ${item.isFreeCombo ? 'is-free' : ''}">
             <div class="ci-top">
               <div class="ci-info">
-                <div class="ci-name">${escapeHtml(item.nameEn)}</div>
+                <div class="ci-name sinhala-text">${escapeHtml(item.nameSi || item.nameEn)}</div>
                 <div class="ci-meta">
                   <span class="ci-size-tag">${escapeHtml(item.sizeLabel)}</span>
-                  ${item.isFreeCombo ? `<span class="ci-free-tag">FREE COMBO</span>` : `<span class="ci-unit">@ ${formatMoney(item.price)}</span>`}
+                  ${item.isFreeCombo ? `<span class="ci-free-tag">නොමිලේ</span>` : `<span class="ci-unit">@ ${formatMoney(item.price)}</span>`}
                 </div>
               </div>
               <div class="ci-line-total">
-                ${item.isFreeCombo ? `Rs. 0<s>${formatRs(origLine)}</s>` : formatRs(lineTotal)}
+                ${item.isFreeCombo ? `රු. 0<s>${formatRs(origLine)}</s>` : formatRs(lineTotal)}
               </div>
             </div>
-            ${item.note && !item.isFreeCombo ? `<div class="ci-note-pill">Note: ${escapeHtml(item.note)}</div>` : ''}
+            ${item.note && !item.isFreeCombo ? `<div class="ci-note-pill">සටහන: ${escapeHtml(item.note)}</div>` : ''}
             <div class="ci-bottom">
               <div class="qty-stepper">
-                <button type="button" class="qty-btn" data-qty-idx="${idx}" data-delta="-1" aria-label="Decrease quantity">&minus;</button>
+                <button type="button" class="qty-btn" data-qty-idx="${idx}" data-delta="-1" aria-label="අඩු කරන්න">&minus;</button>
                 <span class="qty-val">${item.qty}</span>
-                <button type="button" class="qty-btn" data-qty-idx="${idx}" data-delta="1" aria-label="Increase quantity">+</button>
+                <button type="button" class="qty-btn" data-qty-idx="${idx}" data-delta="1" aria-label="වැඩි කරන්න">+</button>
               </div>
               <div class="ci-actions">
-                <button type="button" class="ci-action-btn" data-note-idx="${idx}">Note</button>
-                <button type="button" class="ci-action-btn del" data-del-idx="${idx}" aria-label="Remove item">Remove</button>
+                <button type="button" class="ci-action-btn" data-note-idx="${idx}">සටහන</button>
+                <button type="button" class="ci-action-btn del" data-del-idx="${idx}">ඉවත්</button>
               </div>
             </div>
           </div>
         `;
       }).join('');
 
-      $$('#cart-items [data-qty-idx]').forEach((btn) => {
-        btn.addEventListener('click', () => updateCartQty(Number(btn.dataset.qtyIdx), Number(btn.dataset.delta)));
-      });
-      $$('#cart-items [data-note-idx]').forEach((btn) => {
-        btn.addEventListener('click', () => openNoteModal(Number(btn.dataset.noteIdx)));
-      });
-      $$('#cart-items [data-del-idx]').forEach((btn) => {
-        btn.addEventListener('click', () => removeCartItem(Number(btn.dataset.delIdx)));
-      });
+      $$('#cart-items [data-qty-idx]').forEach((btn) => btn.addEventListener('click', () => updateCartQty(Number(btn.dataset.qtyIdx), Number(btn.dataset.delta))));
+      $$('#cart-items [data-note-idx]').forEach((btn) => btn.addEventListener('click', () => openNoteModal(Number(btn.dataset.noteIdx))));
+      $$('#cart-items [data-del-idx]').forEach((btn) => btn.addEventListener('click', () => removeCartItem(Number(btn.dataset.delIdx))));
     }
 
     $('#sum-subtotal').textContent = formatRs(totals.subtotal);
@@ -940,7 +915,7 @@
     $('#row-discount').classList.toggle('hidden', totals.discountAmount <= 0);
     $('#sum-discount').textContent = `- ${formatRs(totals.discountAmount)}`;
     $('#row-delivery-fee').classList.toggle('hidden', state.orderMode !== 'delivery');
-    $('#sum-delivery-fee').textContent = totals.deliveryFee > 0 ? formatRs(totals.deliveryFee) : 'FREE';
+    $('#sum-delivery-fee').textContent = totals.deliveryFee > 0 ? formatRs(totals.deliveryFee) : 'නොමිලේ';
     $('#sum-grand-total').textContent = formatRs(totals.grandTotal);
 
     const hasItems = state.cart.length > 0;
@@ -950,29 +925,26 @@
   }
 
   /* --------------------------------------------------------------------------
-     COOKING NOTES MODAL
+     COOKING NOTES & HELD ORDERS
   -------------------------------------------------------------------------- */
   function openNoteModal(idx) {
     const item = state.cart[idx];
     if (!item) return;
     state.editingNoteIndex = idx;
-    $('#note-item-name').textContent = `${item.nameEn} (${item.sizeLabel}) × ${item.qty}`;
+    $('#note-item-name').textContent = `${item.nameSi || item.nameEn} (${item.sizeLabel}) × ${item.qty}`;
     $('#note-custom-input').value = item.note || '';
     openModal('modal-note');
   }
 
-  /* --------------------------------------------------------------------------
-     HOLD / PARK ORDERS (Table Management)
-  -------------------------------------------------------------------------- */
   function holdCurrentOrder() {
     if (state.cart.length === 0) return;
     const heldId = state.activeHeldId || `HLD-${Date.now()}`;
     const label =
       state.orderMode === 'dine-in'
-        ? `Table ${state.tableNumber}`
+        ? `මේසය ${state.tableNumber}`
         : state.orderMode === 'takeaway'
-        ? `Takeaway ${peekNextToken()}`
-        : `Delivery · ${state.deliveryInfo.name || 'Customer'}`;
+        ? `ගෙන යාම ${peekNextToken()}`
+        : `ඩෙලිවරි · ${state.deliveryInfo.name || 'පාරිභෝගිකයා'}`;
 
     const record = {
       id: heldId,
@@ -986,7 +958,6 @@
       savedAt: new Date().toISOString()
     };
 
-    // Replace existing held order for same ID or same dine-in table
     state.heldOrders = state.heldOrders.filter(
       (h) => h.id !== heldId && !(record.orderMode === 'dine-in' && h.orderMode === 'dine-in' && Number(h.tableNumber) === Number(record.tableNumber))
     );
@@ -995,7 +966,7 @@
     updateHeldBadge();
     clearCart(true);
     closeMobileCart();
-    toast(`Order held under ${label}`, 'success');
+    toast(`${label} ඇණවුම තබාගන්නා ලදී`, 'success');
   }
 
   function resumeHeldOrder(heldId) {
@@ -1021,13 +992,13 @@
     setOrderMode(state.orderMode);
     switchView('billing');
     closeModal('modal-held');
-    toast(`Resumed ${held.label}`, 'success');
+    toast(`${held.label} නැවත විවෘත කළා`, 'success');
   }
 
   function renderHeldOrdersModal() {
     const list = $('#held-orders-list');
     if (state.heldOrders.length === 0) {
-      list.innerHTML = `<div class="empty-state"><p>No held / open table orders right now.</p></div>`;
+      list.innerHTML = `<div class="empty-state"><p>විවෘත / තබාගත් ඇණවුම් නොමැත.</p></div>`;
       return;
     }
 
@@ -1038,10 +1009,10 @@
         <div class="held-item">
           <div class="held-info">
             <strong>${escapeHtml(h.label)}</strong>
-            <span>${qtyCount} items · ${formatRs(totals.grandTotal)} · ${formatTime(h.savedAt)}</span>
+            <span>අයිතම ${qtyCount} · ${formatRs(totals.grandTotal)} · ${formatTime(h.savedAt)}</span>
           </div>
           <div class="held-actions">
-            <button type="button" class="btn btn-primary btn-sm" data-resume-held="${escapeHtml(h.id)}">Resume</button>
+            <button type="button" class="btn btn-primary btn-sm" data-resume-held="${escapeHtml(h.id)}">විවෘත කරන්න</button>
             <button type="button" class="btn btn-danger-outline btn-sm" data-del-held="${escapeHtml(h.id)}">&times;</button>
           </div>
         </div>
@@ -1058,13 +1029,12 @@
   }
 
   /* --------------------------------------------------------------------------
-     CHECKOUT & ORDER COMPLETION
+     CHECKOUT & FINALIZE
   -------------------------------------------------------------------------- */
   function openCheckoutModal() {
     if (state.cart.length === 0) return;
-
     if (state.orderMode === 'delivery' && (!state.deliveryInfo.name || !state.deliveryInfo.phone)) {
-      toast('Please enter Delivery customer name & phone first.', 'warning');
+      toast('කරුණාකර ඩෙලිවරි පාරිභෝගිකයාගේ නම සහ දුරකථන අංකය ඇතුළත් කරන්න.', 'warning');
       openDeliveryModal();
       return;
     }
@@ -1072,10 +1042,10 @@
     const totals = getCurrentTotals();
     const targetText =
       state.orderMode === 'dine-in'
-        ? `Dine-In · Table ${state.tableNumber}`
+        ? `මෙහි ආහාර · මේසය ${state.tableNumber}`
         : state.orderMode === 'takeaway'
-        ? `Takeaway · Token ${peekNextToken()}`
-        : `Delivery · ${state.deliveryInfo.name}`;
+        ? `ගෙන යාම · ටෝකන් ${peekNextToken()}`
+        : `ඩෙලිවරි · ${state.deliveryInfo.name}`;
 
     $('#chk-order-badge').textContent = targetText;
     $('#chk-grand-total').textContent = formatRs(totals.grandTotal);
@@ -1117,11 +1087,11 @@
 
     if (change < 0) {
       banner.classList.add('short');
-      lbl.textContent = 'Short Amount';
+      lbl.textContent = 'තව අඩු මුදල';
       val.textContent = formatRs(Math.abs(change));
     } else {
       banner.classList.remove('short');
-      lbl.textContent = 'Balance / Change';
+      lbl.textContent = 'ඉතිරි මුදල';
       val.textContent = formatRs(change);
     }
   }
@@ -1130,9 +1100,7 @@
     const totals = getCurrentTotals();
     const token =
       state.orderMode === 'takeaway'
-        ? finalized
-          ? consumeNextToken()
-          : peekNextToken()
+        ? finalized ? consumeNextToken() : peekNextToken()
         : '';
 
     const cashReceived = state.checkoutMethod === 'cash'
@@ -1164,25 +1132,20 @@
   }
 
   async function finalizeOrder(afterAction) {
-    // afterAction: 'none' | 'bill' | 'both'
     if (state.cart.length === 0) return;
-
     const totals = getCurrentTotals();
     if (state.checkoutMethod === 'cash') {
       const received = Number($('#chk-cash-received').value) || 0;
       if (received < totals.grandTotal) {
-        toast('Cash received is less than total amount!', 'error');
+        toast('ලැබුණු මුදල මුළු ගාණට වඩා අඩුයි!', 'error');
         return;
       }
     }
 
     const order = buildOrderObjectFromCart(true);
-
-    // Save locally immediately (offline-first!)
     state.orders.unshift(order);
     saveJSON(STORAGE_KEYS.orders, state.orders);
 
-    // If this order was resumed from held orders, make sure it's cleared
     if (state.activeHeldId) {
       state.heldOrders = state.heldOrders.filter((h) => h.id !== state.activeHeldId);
       saveJSON(STORAGE_KEYS.held, state.heldOrders);
@@ -1194,50 +1157,45 @@
     clearCart(true);
     updateSyncStatusUI();
     playTapSound(860);
-    toast(`Order ${order.tokenNumber || order.orderId.slice(-6)} saved!`, 'success');
+    toast(`ඇණවුම ${order.tokenNumber || order.orderId.slice(-6)} Save විය!`, 'success');
 
-    // Open Print Preview / Print
-    if (afterAction === 'bill') {
-      openPrintPreview(order, 'bill', state.checkoutKotLang);
-    } else if (afterAction === 'both') {
-      openPrintPreview(order, 'both', state.checkoutKotLang);
-    }
+    if (afterAction === 'bill') openPrintPreview(order, 'bill', state.checkoutKotLang);
+    else if (afterAction === 'both') openPrintPreview(order, 'both', state.checkoutKotLang);
 
-    // Attempt background Google Sheets sync
-    if (state.settings.sheetUrl && navigator.onLine) {
+    if (getSheetEndpoint() && navigator.onLine) {
       syncSingleOrder(order);
     }
   }
 
   /* --------------------------------------------------------------------------
-     THERMAL PRINTING (58mm / 80mm — BILL & KOT IN EN / SI / BOTH)
+     THERMAL PRINTING (58mm / 80mm — BILL & KOT)
   -------------------------------------------------------------------------- */
   function buildBillHtml(order) {
     const s = state.settings;
     let targetLine = '';
     if (order.orderMode === 'dine-in') {
-      targetLine = `<div class="rcpt-meta"><span>Type: <strong>DINE-IN</strong></span><span><strong>Table ${escapeHtml(order.tableNumber)}</strong></span></div>`;
+      targetLine = `<div class="rcpt-meta"><span>වර්ගය: <strong>මෙහි ආහාර</strong></span><span><strong>මේසය ${escapeHtml(order.tableNumber)}</strong></span></div>`;
     } else if (order.orderMode === 'takeaway') {
-      targetLine = `<div class="rcpt-meta"><span>Type: <strong>TAKEAWAY</strong></span><span>Token: <strong>${escapeHtml(order.tokenNumber)}</strong></span></div>`;
+      targetLine = `<div class="rcpt-meta"><span>වර්ගය: <strong>ගෙන යාම</strong></span><span>ටෝකන්: <strong>${escapeHtml(order.tokenNumber)}</strong></span></div>`;
     } else {
       targetLine = `
-        <div class="rcpt-meta"><span>Type: <strong>DELIVERY</strong></span><span>${order.deliveryFee > 0 ? formatRs(order.deliveryFee) : 'FREE DEL.'}</span></div>
+        <div class="rcpt-meta"><span>වර්ගය: <strong>ඩෙලිවරි</strong></span><span>${order.deliveryFee > 0 ? formatRs(order.deliveryFee) : 'නොමිලේ'}</span></div>
         ${order.delivery ? `
-          <div class="rcpt-sub"><strong>Customer:</strong> ${escapeHtml(order.delivery.name)}</div>
-          <div class="rcpt-sub"><strong>Tel:</strong> ${escapeHtml(order.delivery.phone)}</div>
-          <div class="rcpt-sub"><strong>Addr:</strong> ${escapeHtml(order.delivery.address)}</div>
+          <div class="rcpt-sub"><strong>නම:</strong> ${escapeHtml(order.delivery.name)}</div>
+          <div class="rcpt-sub"><strong>දුරකථන:</strong> ${escapeHtml(order.delivery.phone)}</div>
+          <div class="rcpt-sub"><strong>ලිපිනය:</strong> ${escapeHtml(order.delivery.address)}</div>
         ` : ''}
       `;
     }
 
     const rowsHtml = order.items.map((item) => {
-      const amt = item.isFreeCombo ? 'FREE' : formatMoney(item.price * item.qty);
+      const amt = item.isFreeCombo ? 'නොමිලේ' : formatMoney(item.price * item.qty);
       const sizeStr = item.sizeLabel ? ` (${item.sizeLabel})` : '';
       return `
         <tr>
           <td>
-            <div class="rcpt-bold">${escapeHtml(item.nameEn)}${escapeHtml(sizeStr)}</div>
-            ${item.isFreeCombo ? `<div style="font-size:0.8em;">[Combo Free Item]</div>` : ''}
+            <div class="rcpt-bold">${escapeHtml(item.nameSi || item.nameEn)}${escapeHtml(sizeStr)}</div>
+            ${item.isFreeCombo ? `<div style="font-size:0.8em;">[කොම්බෝ නොමිලේ]</div>` : ''}
           </td>
           <td class="col-qty">${item.qty}</td>
           <td class="col-amt">${amt}</td>
@@ -1245,73 +1203,61 @@
       `;
     }).join('');
 
-    const discLabel = order.discountType === 'pct' ? `Discount (${order.discountValue}%)` : 'Discount';
+    const discLabel = order.discountType === 'pct' ? `වට්ටම (${order.discountValue}%)` : 'වට්ටම';
 
     return `
       <div class="rcpt-center">
         <h3 class="rcpt-title">${escapeHtml(s.businessName)}</h3>
         <div class="rcpt-sub">${escapeHtml(s.address)}</div>
-        <div class="rcpt-sub">Tel/WA: ${escapeHtml(s.phone)}</div>
+        <div class="rcpt-sub">දුරකථන/WA: ${escapeHtml(s.phone)}</div>
         ${s.email ? `<div class="rcpt-sub">${escapeHtml(s.email)}</div>` : ''}
         ${s.hours ? `<div class="rcpt-sub">${escapeHtml(s.hours)}</div>` : ''}
       </div>
       <hr class="rcpt-rule-solid" />
       <div class="rcpt-meta">
-        <span>Bill: <strong>${escapeHtml(order.orderId.slice(-10))}</strong></span>
+        <span>බිල්: <strong>${escapeHtml(order.orderId.slice(-10))}</strong></span>
         <span>${escapeHtml(formatTime(order.timestamp))}</span>
       </div>
       <div class="rcpt-meta">
-        <span>Date: ${escapeHtml(order.date || getLocalDateFromISO(order.timestamp))}</span>
-        <span>Pay: <strong>${order.paymentMethod.toUpperCase()}</strong></span>
+        <span>දිනය: ${escapeHtml(order.date || getLocalDateFromISO(order.timestamp))}</span>
+        <span>ගෙවීම: <strong>${escapeHtml(paymentLabel(order.paymentMethod))}</strong></span>
       </div>
       ${targetLine}
       <hr class="rcpt-rule" />
       <table class="rcpt-items-table">
         <thead>
-          <tr>
-            <th>Item</th>
-            <th class="col-qty">Qty</th>
-            <th class="col-amt">LKR</th>
-          </tr>
+          <tr><th>ආහාරය</th><th class="col-qty">ගණන</th><th class="col-amt">මුදල</th></tr>
         </thead>
         <tbody>${rowsHtml}</tbody>
       </table>
       <hr class="rcpt-rule" />
-      <div class="rcpt-sum-row"><span>Subtotal</span><span>${formatRs(order.subtotal)}</span></div>
-      ${order.comboSavings > 0 ? `<div class="rcpt-sum-row"><span>Combo Savings</span><span>- ${formatRs(order.comboSavings)}</span></div>` : ''}
+      <div class="rcpt-sum-row"><span>උප එකතුව</span><span>${formatRs(order.subtotal)}</span></div>
+      ${order.comboSavings > 0 ? `<div class="rcpt-sum-row"><span>කොම්බෝ ඉතිරිය</span><span>- ${formatRs(order.comboSavings)}</span></div>` : ''}
       ${order.discountAmount > 0 ? `<div class="rcpt-sum-row"><span>${escapeHtml(discLabel)}</span><span>- ${formatRs(order.discountAmount)}</span></div>` : ''}
-      ${order.orderMode === 'delivery' ? `<div class="rcpt-sum-row"><span>Delivery Fee</span><span>${order.deliveryFee > 0 ? formatRs(order.deliveryFee) : 'Rs. 0 (FREE)'}</span></div>` : ''}
-      <div class="rcpt-sum-row grand"><span>TOTAL</span><span>${formatRs(order.grandTotal)}</span></div>
+      ${order.orderMode === 'delivery' ? `<div class="rcpt-sum-row"><span>ඩෙලිවරි ගාස්තුව</span><span>${order.deliveryFee > 0 ? formatRs(order.deliveryFee) : 'නොමිලේ'}</span></div>` : ''}
+      <div class="rcpt-sum-row grand"><span>මුළු එකතුව</span><span>${formatRs(order.grandTotal)}</span></div>
       ${order.paymentMethod === 'cash' ? `
-        <div class="rcpt-sum-row"><span>Cash Received</span><span>${formatRs(order.cashReceived)}</span></div>
-        <div class="rcpt-sum-row rcpt-bold"><span>Balance / Change</span><span>${formatRs(order.change)}</span></div>
-      ` : `<div class="rcpt-sum-row"><span>Paid by Card</span><span>${formatRs(order.grandTotal)}</span></div>`}
+        <div class="rcpt-sum-row"><span>ලැබුණු මුදල</span><span>${formatRs(order.cashReceived)}</span></div>
+        <div class="rcpt-sum-row rcpt-bold"><span>ඉතිරි මුදල</span><span>${formatRs(order.change)}</span></div>
+      ` : `<div class="rcpt-sum-row"><span>කාඩ්පත් ගෙවීම</span><span>${formatRs(order.grandTotal)}</span></div>`}
       <hr class="rcpt-rule" />
       <div class="rcpt-footer">
         <div class="rcpt-bold">${escapeHtml(s.footer)}</div>
-        <div style="margin-top:3px;font-size:0.8em;">*** Powered by Kasuki POS ***</div>
+        <div style="margin-top:3px;font-size:0.8em;">*** කසුකි POS ***</div>
       </div>
     `;
   }
 
   function buildKotHtml(order, lang = 'both') {
     let targetTitle = '';
-    if (order.orderMode === 'dine-in') {
-      targetTitle = `DINE-IN · TABLE ${order.tableNumber}`;
-    } else if (order.orderMode === 'takeaway') {
-      targetTitle = `TAKEAWAY · ${order.tokenNumber || peekNextToken()}`;
-    } else {
-      targetTitle = `DELIVERY · ${order.delivery?.name || 'Customer'}`;
-    }
+    if (order.orderMode === 'dine-in') targetTitle = `මෙහි ආහාර · මේසය ${order.tableNumber}`;
+    else if (order.orderMode === 'takeaway') targetTitle = `ගෙන යාම · ${order.tokenNumber || peekNextToken()}`;
+    else targetTitle = `ඩෙලිවරි · ${order.delivery?.name || 'පාරිභෝගිකයා'}`;
 
     const itemsHtml = order.items.map((item) => {
-      const nameEnHtml = `<div class="kot-name-en">${escapeHtml(item.nameEn)} <span class="kot-size">[${escapeHtml(item.sizeLabel)}]</span></div>`;
       const nameSiHtml = `<div class="kot-name-si">${escapeHtml(item.nameSi || item.nameEn)} <span class="kot-size">[${escapeHtml(item.sizeLabel)}]</span></div>`;
-      let nameBlock = '';
-      if (lang === 'en') nameBlock = nameEnHtml;
-      else if (lang === 'si') nameBlock = nameSiHtml;
-      else nameBlock = nameEnHtml + nameSiHtml;
-
+      const nameEnHtml = `<div class="kot-name-en">${escapeHtml(item.nameEn)} <span class="kot-size">[${escapeHtml(item.sizeLabel)}]</span></div>`;
+      const nameBlock = lang === 'en' ? nameEnHtml : lang === 'si' ? nameSiHtml : nameSiHtml + nameEnHtml;
       return `
         <div class="kot-item">
           <div class="kot-qty">${item.qty}</div>
@@ -1330,16 +1276,16 @@
       </div>
       <div class="kot-target-big">${escapeHtml(targetTitle)}</div>
       <div class="rcpt-meta">
-        <span>Order: ${escapeHtml(order.orderId === 'DRAFT-KOT' ? 'LIVE' : order.orderId.slice(-8))}</span>
+        <span>ඇණවුම: ${escapeHtml(order.orderId === 'DRAFT-KOT' ? 'LIVE' : order.orderId.slice(-8))}</span>
         <span><strong>${escapeHtml(formatTime(order.timestamp))}</strong></span>
       </div>
       <div class="rcpt-meta">
-        <span>Date: ${escapeHtml(order.date || getTodayStr())}</span>
-        <span>Items: <strong>${order.items.reduce((s, i) => s + i.qty, 0)}</strong></span>
+        <span>දිනය: ${escapeHtml(order.date || getTodayStr())}</span>
+        <span>අයිතම: <strong>${order.items.reduce((s, i) => s + i.qty, 0)}</strong></span>
       </div>
       <hr class="rcpt-rule-solid" />
       ${itemsHtml}
-      <div class="rcpt-center" style="margin-top:10px;font-size:0.85em;font-weight:700;">--- END OF KITCHEN ORDER ---</div>
+      <div class="rcpt-center" style="margin-top:10px;font-size:0.85em;font-weight:700;">--- කුස්සියේ ඇණවුම අවසන් ---</div>
     `;
   }
 
@@ -1348,7 +1294,6 @@
     state.previewDoc = doc === 'both' ? 'kot' : doc;
     state.previewWidth = state.settings.paperWidth || '80mm';
     state.previewKotLang = kotLang || state.settings.kotLang || 'both';
-
     renderPrintPreview(doc === 'both');
     openModal('modal-print');
   }
@@ -1356,7 +1301,6 @@
   function renderPrintPreview(showBoth = false) {
     const order = state.previewOrder;
     if (!order) return;
-
     const paper = $('#print-preview-paper');
     paper.className = `thermal-paper width-${state.previewWidth}`;
     applyPaperWidth(state.previewWidth);
@@ -1367,14 +1311,9 @@
     $('#print-kot-lang-toggle').classList.toggle('hidden', state.previewDoc !== 'kot' && !showBoth);
 
     if (showBoth) {
-      paper.innerHTML =
-        buildKotHtml(order, state.previewKotLang) +
-        `<div class="rcpt-page-break"></div>` +
-        buildBillHtml(order);
-    } else if (state.previewDoc === 'kot') {
-      paper.innerHTML = buildKotHtml(order, state.previewKotLang);
+      paper.innerHTML = buildKotHtml(order, state.previewKotLang) + `<div class="rcpt-page-break"></div>` + buildBillHtml(order);
     } else {
-      paper.innerHTML = buildBillHtml(order);
+      paper.innerHTML = state.previewDoc === 'kot' ? buildKotHtml(order, state.previewKotLang) : buildBillHtml(order);
     }
   }
 
@@ -1384,25 +1323,15 @@
     applyPaperWidth(state.previewWidth);
     const area = $('#print-area');
     if (mode === 'both') {
-      area.innerHTML = `
-        <div class="thermal-paper width-${state.previewWidth}">
-          ${buildKotHtml(order, state.previewKotLang)}
-          <div class="rcpt-page-break"></div>
-          ${buildBillHtml(order)}
-        </div>
-      `;
+      area.innerHTML = `<div class="thermal-paper width-${state.previewWidth}">${buildKotHtml(order, state.previewKotLang)}<div class="rcpt-page-break"></div>${buildBillHtml(order)}</div>`;
     } else {
-      area.innerHTML = `
-        <div class="thermal-paper width-${state.previewWidth}">
-          ${state.previewDoc === 'kot' ? buildKotHtml(order, state.previewKotLang) : buildBillHtml(order)}
-        </div>
-      `;
+      area.innerHTML = `<div class="thermal-paper width-${state.previewWidth}">${state.previewDoc === 'kot' ? buildKotHtml(order, state.previewKotLang) : buildBillHtml(order)}</div>`;
     }
     window.print();
   }
 
   /* --------------------------------------------------------------------------
-     REPORTS & SALES HISTORY
+     REPORTS + SOLD ITEMS BY CATEGORY (කාණ්ඩය අනුව විකුණුනු ආහාර)
   -------------------------------------------------------------------------- */
   function getFilteredSales() {
     const dateVal = $('#report-date-filter').value;
@@ -1421,15 +1350,123 @@
         const hay = [
           o.orderId,
           o.tokenNumber,
-          o.tableNumber ? `table ${o.tableNumber}` : '',
+          o.tableNumber ? `මේසය ${o.tableNumber} table ${o.tableNumber}` : '',
           o.delivery?.name,
           o.delivery?.phone,
-          o.items.map((i) => `${i.nameEn} ${i.nameSi || ''}`).join(' ')
+          (o.items || []).map((i) => `${i.nameSi || ''} ${i.nameEn || ''}`).join(' ')
         ].join(' ').toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
+  }
+
+  function computeSoldItemsByCategory(orders) {
+    const catById = {};
+    state.menu.forEach((m) => { catById[m.id] = m.category; });
+
+    const catMap = new Map();
+    let grandUnits = 0;
+
+    orders.forEach((order) => {
+      (order.items || []).forEach((it) => {
+        const catId = it.category || catById[it.menuId] || 'other';
+        if (!catMap.has(catId)) {
+          catMap.set(catId, {
+            catId,
+            catName: getCategoryName(catId),
+            totalQty: 0,
+            totalRev: 0,
+            items: new Map()
+          });
+        }
+        const catEntry = catMap.get(catId);
+        const qty = Number(it.qty) || 0;
+        const rev = it.isFreeCombo ? 0 : (Number(it.price) || 0) * qty;
+        grandUnits += qty;
+        catEntry.totalQty += qty;
+        catEntry.totalRev += rev;
+
+        const itemKey = `${it.menuId || it.nameEn}|${it.sizeLabel || ''}`;
+        if (!catEntry.items.has(itemKey)) {
+          catEntry.items.set(itemKey, {
+            nameSi: it.nameSi || it.nameEn || '',
+            nameEn: it.nameEn || '',
+            sizeLabel: it.sizeLabel || '',
+            paidQty: 0,
+            freeQty: 0,
+            totalQty: 0,
+            rev: 0
+          });
+        }
+        const itemEntry = catEntry.items.get(itemKey);
+        if (it.isFreeCombo) itemEntry.freeQty += qty;
+        else itemEntry.paidQty += qty;
+        itemEntry.totalQty += qty;
+        itemEntry.rev += rev;
+      });
+    });
+
+    // Preserve natural menu category order
+    const orderedCats = [];
+    CATEGORIES.filter((c) => c.id !== 'all' && !c.isCombo).forEach((c) => {
+      if (catMap.has(c.id)) orderedCats.push(catMap.get(c.id));
+    });
+    catMap.forEach((val, key) => {
+      if (!orderedCats.some((x) => x.catId === key)) orderedCats.push(val);
+    });
+
+    orderedCats.forEach((cat) => {
+      cat.itemList = Array.from(cat.items.values()).sort((a, b) => b.totalQty - a.totalQty);
+    });
+
+    return { categories: orderedCats, grandUnits };
+  }
+
+  function renderSoldCategoryBreakdown(filteredOrders) {
+    const wrap = $('#sold-category-breakdown');
+    const badge = $('#sold-total-units-badge');
+    const { categories, grandUnits } = computeSoldItemsByCategory(filteredOrders);
+
+    badge.textContent = `මුළු ${grandUnits} ක් විකිණී ඇත`;
+
+    if (categories.length === 0) {
+      wrap.innerHTML = `<div class="sold-cat-empty" style="grid-column:1/-1;">මෙම දිනයේ තවම කිසිදු ආහාරයක් විකිණී නොමැත.</div>`;
+      return;
+    }
+
+    wrap.innerHTML = categories.map((cat) => {
+      const pct = grandUnits > 0 ? Math.round((cat.totalQty / grandUnits) * 100) : 0;
+      return `
+        <div class="sold-cat-card">
+          <div class="sold-cat-head">
+            <div>
+              <h4 class="sold-cat-title">${escapeHtml(cat.catName)}</h4>
+              <div class="sold-cat-sub">විකුණුම් වලින් ${pct}% ක්</div>
+            </div>
+            <div class="sold-cat-stats">
+              <span class="sold-cat-qty">${cat.totalQty} ක්</span>
+              <span class="sold-cat-rev">${formatRs(cat.totalRev)}</span>
+            </div>
+          </div>
+          <div class="bd-track"><div class="bd-fill" style="width:${pct}%"></div></div>
+          <div class="sold-item-list">
+            ${cat.itemList.map((it) => `
+              <div class="sold-item-row">
+                <div class="sold-item-info">
+                  <div class="sold-item-name sinhala-text">${escapeHtml(it.nameSi)}</div>
+                  <div class="sold-item-meta">${escapeHtml(it.sizeLabel)}${it.freeQty > 0 ? ` · නොමිලේ: ${it.freeQty}` : ''}</div>
+                </div>
+                <div class="sold-item-right">
+                  <span class="sold-item-count">${it.totalQty} ක්</span>
+                  <span class="sold-item-amt">${formatRs(it.rev)}</span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }).join('');
   }
 
   function renderReports() {
@@ -1450,37 +1487,36 @@
 
     $('#report-kpis').innerHTML = `
       <div class="kpi-card">
-        <span class="kpi-label">Total Sales</span>
+        <span class="kpi-label">මුළු ආදායම</span>
         <span class="kpi-value accent">${formatRs(totalSales)}</span>
-        <span class="kpi-sub">${dateInput.value || 'All Dates'}</span>
+        <span class="kpi-sub">${dateInput.value || 'සියලු දින'}</span>
       </div>
       <div class="kpi-card">
-        <span class="kpi-label">Total Orders</span>
+        <span class="kpi-label">මුළු බිල් ගණන</span>
         <span class="kpi-value">${totalOrders}</span>
-        <span class="kpi-sub">Avg ${formatRs(avgOrder)} / order</span>
+        <span class="kpi-sub">සාමාන්‍ය ${formatRs(avgOrder)}</span>
       </div>
       <div class="kpi-card">
-        <span class="kpi-label">Cash Sales</span>
+        <span class="kpi-label">මුදල් විකුණුම්</span>
         <span class="kpi-value success">${formatRs(cashSales)}</span>
-        <span class="kpi-sub">${filtered.filter((o) => o.paymentMethod === 'cash').length} orders</span>
+        <span class="kpi-sub">බිල් ${filtered.filter((o) => o.paymentMethod === 'cash').length}</span>
       </div>
       <div class="kpi-card">
-        <span class="kpi-label">Card Sales</span>
+        <span class="kpi-label">කාඩ්පත් විකුණුම්</span>
         <span class="kpi-value">${formatRs(cardSales)}</span>
-        <span class="kpi-sub">${filtered.filter((o) => o.paymentMethod === 'card').length} orders</span>
+        <span class="kpi-sub">බිල් ${filtered.filter((o) => o.paymentMethod === 'card').length}</span>
       </div>
       <div class="kpi-card">
-        <span class="kpi-label">Offline Pending</span>
+        <span class="kpi-label">Sync නොවූ</span>
         <span class="kpi-value ${pendingAll > 0 ? 'warning' : 'success'}">${pendingAll}</span>
-        <span class="kpi-sub">${pendingAll > 0 ? 'Awaiting Sheets sync' : 'All synced'}</span>
+        <span class="kpi-sub">${pendingAll > 0 ? 'Sheet එකට යැවිය යුතුයි' : 'සියල්ල Save වී ඇත'}</span>
       </div>
     `;
 
-    // Mode Breakdown
     const modes = [
-      { key: 'dine-in', label: 'Dine-In', cls: '' },
-      { key: 'takeaway', label: 'Takeaway', cls: 'takeaway' },
-      { key: 'delivery', label: 'Delivery', cls: 'delivery' }
+      { key: 'dine-in', label: 'මෙහි ආහාර', cls: '' },
+      { key: 'takeaway', label: 'ගෙන යාම', cls: 'takeaway' },
+      { key: 'delivery', label: 'ඩෙලිවරි', cls: 'delivery' }
     ];
     $('#report-breakdown').innerHTML = modes.map((m) => {
       const list = filtered.filter((o) => o.orderMode === m.key);
@@ -1490,7 +1526,7 @@
         <div class="breakdown-card">
           <div class="bd-head">
             <span>${m.label}</span>
-            <span class="pill pill-neutral">${list.length} orders · ${pct}%</span>
+            <span class="pill pill-neutral">බිල් ${list.length} · ${pct}%</span>
           </div>
           <div class="bd-amount">${formatRs(rev)}</div>
           <div class="bd-track"><div class="bd-fill ${m.cls}" style="width:${pct}%"></div></div>
@@ -1498,7 +1534,8 @@
       `;
     }).join('');
 
-    // Table
+    renderSoldCategoryBreakdown(filtered);
+
     const tbody = $('#sales-table-body');
     const empty = $('#sales-empty-state');
     if (filtered.length === 0) {
@@ -1511,14 +1548,14 @@
     tbody.innerHTML = filtered.map((o) => {
       const target =
         o.orderMode === 'dine-in'
-          ? `Dine-In · T${o.tableNumber}`
+          ? `මෙහි ආහාර · මේසය ${o.tableNumber}`
           : o.orderMode === 'takeaway'
-          ? `Takeaway · ${o.tokenNumber}`
-          : `Delivery · ${o.delivery?.name || 'Customer'}`;
-      const itemSummary = `${o.items.reduce((s, i) => s + i.qty, 0)} items`;
+          ? `ගෙන යාම · ${o.tokenNumber}`
+          : `ඩෙලිවරි · ${o.delivery?.name || 'පාරිභෝගිකයා'}`;
+      const itemSummary = `අයිතම ${(o.items || []).reduce((s, i) => s + i.qty, 0)}`;
       const syncPill = o.synced
-        ? `<span class="pill pill-success">Synced</span>`
-        : `<span class="pill pill-warning">Pending</span>`;
+        ? `<span class="pill pill-success">Save වූ</span>`
+        : `<span class="pill pill-warning">බලාපොරොත්තු</span>`;
 
       return `
         <tr>
@@ -1526,13 +1563,13 @@
           <td>${escapeHtml(formatDateTime(o.timestamp))}</td>
           <td>${escapeHtml(target)}</td>
           <td>${escapeHtml(itemSummary)}</td>
-          <td><span class="pill pill-neutral">${escapeHtml(o.paymentMethod.toUpperCase())}</span></td>
+          <td><span class="pill pill-neutral">${escapeHtml(paymentLabel(o.paymentMethod))}</span></td>
           <td class="num mono"><strong>${formatMoney(o.grandTotal)}</strong></td>
           <td>${syncPill}</td>
           <td class="actions-col">
             <div class="row-actions">
-              <button type="button" class="ci-action-btn" data-view-order="${escapeHtml(o.orderId)}">View</button>
-              <button type="button" class="ci-action-btn" data-reprint-bill="${escapeHtml(o.orderId)}">Bill</button>
+              <button type="button" class="ci-action-btn" data-view-order="${escapeHtml(o.orderId)}">බලන්න</button>
+              <button type="button" class="ci-action-btn" data-reprint-bill="${escapeHtml(o.orderId)}">බිල්</button>
               <button type="button" class="ci-action-btn" data-reprint-kot="${escapeHtml(o.orderId)}">KOT</button>
             </div>
           </td>
@@ -1555,30 +1592,30 @@
     const o = state.orders.find((x) => x.orderId === orderId);
     if (!o) return;
     state.detailOrderId = o.orderId;
-    $('#modal-detail-title').textContent = `Order ${o.tokenNumber || o.orderId}`;
+    $('#modal-detail-title').textContent = `ඇණවුම ${o.tokenNumber || o.orderId}`;
     $('#order-detail-body').innerHTML = `
       <div class="detail-kv-grid">
-        <div><strong>Order ID:</strong> <span class="mono">${escapeHtml(o.orderId)}</span></div>
-        <div><strong>Time:</strong> ${escapeHtml(formatDateTime(o.timestamp))}</div>
-        <div><strong>Order Type:</strong> ${escapeHtml(modeLabel(o.orderMode))}</div>
-        <div><strong>Target:</strong> ${escapeHtml(o.orderMode === 'dine-in' ? `Table ${o.tableNumber}` : o.orderMode === 'takeaway' ? o.tokenNumber : (o.delivery?.name || 'Customer'))}</div>
-        <div><strong>Payment:</strong> ${escapeHtml(o.paymentMethod.toUpperCase())}</div>
-        <div><strong>Sync Status:</strong> ${o.synced ? 'Synced to Sheets' : 'Pending Offline Sync'}</div>
-        ${o.delivery ? `<div style="grid-column:span 2;"><strong>Delivery:</strong> ${escapeHtml(o.delivery.name)} · ${escapeHtml(o.delivery.phone)} · ${escapeHtml(o.delivery.address)}</div>` : ''}
+        <div><strong>බිල් අංකය:</strong> <span class="mono">${escapeHtml(o.orderId)}</span></div>
+        <div><strong>වේලාව:</strong> ${escapeHtml(formatDateTime(o.timestamp))}</div>
+        <div><strong>වර්ගය:</strong> ${escapeHtml(modeLabel(o.orderMode))}</div>
+        <div><strong>ස්ථානය:</strong> ${escapeHtml(o.orderMode === 'dine-in' ? `මේසය ${o.tableNumber}` : o.orderMode === 'takeaway' ? o.tokenNumber : (o.delivery?.name || 'පාරිභෝගිකයා'))}</div>
+        <div><strong>ගෙවීම:</strong> ${escapeHtml(paymentLabel(o.paymentMethod))}</div>
+        <div><strong>තත්වය:</strong> ${o.synced ? 'Sheet එකේ Save වී ඇත' : 'Sync බලාපොරොත්තුවෙන්'}</div>
+        ${o.delivery ? `<div style="grid-column:span 2;"><strong>ඩෙලිවරි:</strong> ${escapeHtml(o.delivery.name)} · ${escapeHtml(o.delivery.phone)} · ${escapeHtml(o.delivery.address)}</div>` : ''}
       </div>
       <div class="detail-items-list">
-        ${o.items.map((it) => `
+        ${(o.items || []).map((it) => `
           <div class="detail-item-row">
-            <span><strong>${it.qty}×</strong> ${escapeHtml(it.nameEn)} (${escapeHtml(it.sizeLabel)}) ${it.note ? `<small style="color:var(--warning)">[${escapeHtml(it.note)}]</small>` : ''}</span>
-            <span class="mono">${it.isFreeCombo ? 'FREE' : formatRs(it.price * it.qty)}</span>
+            <span><strong>${it.qty}×</strong> ${escapeHtml(it.nameSi || it.nameEn)} (${escapeHtml(it.sizeLabel)}) ${it.note ? `<small style="color:var(--warning)">[${escapeHtml(it.note)}]</small>` : ''}</span>
+            <span class="mono">${it.isFreeCombo ? 'නොමිලේ' : formatRs(it.price * it.qty)}</span>
           </div>
         `).join('')}
       </div>
       <div class="totals-lines" style="margin-top:6px;">
-        <div class="totals-line"><span>Subtotal</span><span class="mono">${formatRs(o.subtotal)}</span></div>
-        ${o.discountAmount > 0 ? `<div class="totals-line discount"><span>Discount</span><span class="mono">- ${formatRs(o.discountAmount)}</span></div>` : ''}
-        ${o.deliveryFee > 0 ? `<div class="totals-line"><span>Delivery Fee</span><span class="mono">${formatRs(o.deliveryFee)}</span></div>` : ''}
-        <div class="totals-line grand-total"><span>Grand Total</span><span class="mono">${formatRs(o.grandTotal)}</span></div>
+        <div class="totals-line"><span>උප එකතුව</span><span class="mono">${formatRs(o.subtotal)}</span></div>
+        ${o.discountAmount > 0 ? `<div class="totals-line discount"><span>වට්ටම</span><span class="mono">- ${formatRs(o.discountAmount)}</span></div>` : ''}
+        ${o.deliveryFee > 0 ? `<div class="totals-line"><span>ඩෙලිවරි ගාස්තුව</span><span class="mono">${formatRs(o.deliveryFee)}</span></div>` : ''}
+        <div class="totals-line grand-total"><span>මුළු එකතුව</span><span class="mono">${formatRs(o.grandTotal)}</span></div>
       </div>
     `;
     openModal('modal-order-detail');
@@ -1587,35 +1624,40 @@
   function exportSalesCSV() {
     const rows = getFilteredSales();
     if (rows.length === 0) {
-      toast('No orders to export for this filter.', 'warning');
+      toast('Export කිරීමට විකුණුම් දත්ත නොමැත.', 'warning');
       return;
     }
-    const headers = ['OrderID', 'Date', 'Time', 'OrderType', 'TableOrToken', 'Customer', 'Phone', 'PaymentMethod', 'Subtotal', 'Discount', 'DeliveryFee', 'GrandTotal', 'Items', 'Synced'];
-    const csvLines = [headers.join(',')];
+    const headers = ['බිල් අංකය', 'දිනය', 'වේලාව', 'වර්ගය', 'මේසය/ටෝකන්', 'පාරිභෝගිකයා', 'දුරකථන', 'ගෙවීම', 'උප එකතුව', 'වට්ටම', 'ඩෙලිවරි ගාස්තුව', 'මුළු එකතුව', 'ආහාර'];
+    const csvLines = ['\uFEFF' + headers.join(',')];
     rows.forEach((o) => {
-      const target = o.orderMode === 'dine-in' ? `Table ${o.tableNumber}` : o.orderMode === 'takeaway' ? o.tokenNumber : 'Delivery';
-      const itemsStr = o.items.map((i) => `${i.qty}x ${i.nameEn} (${i.sizeLabel})`).join(' | ');
-      const vals = [
-        o.orderId,
-        o.date,
-        formatTime(o.timestamp),
-        modeLabel(o.orderMode),
-        target,
-        o.delivery?.name || '',
-        o.delivery?.phone || '',
-        o.paymentMethod,
-        o.subtotal,
-        o.discountAmount,
-        o.deliveryFee,
-        o.grandTotal,
-        itemsStr,
-        o.synced ? 'Yes' : 'No'
-      ].map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`);
+      const target = o.orderMode === 'dine-in' ? `මේසය ${o.tableNumber}` : o.orderMode === 'takeaway' ? o.tokenNumber : 'ඩෙලිවරි';
+      const itemsStr = (o.items || []).map((i) => `${i.qty}x ${i.nameSi || i.nameEn} (${i.sizeLabel})`).join(' | ');
+      const vals = [o.orderId, o.date, formatTime(o.timestamp), modeLabel(o.orderMode), target, o.delivery?.name || '', o.delivery?.phone || '', paymentLabel(o.paymentMethod), o.subtotal, o.discountAmount, o.deliveryFee, o.grandTotal, itemsStr]
+        .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`);
       csvLines.push(vals.join(','));
     });
-
     downloadFile(`kasuki-sales-${$('#report-date-filter').value || 'all'}.csv`, csvLines.join('\n'), 'text/csv;charset=utf-8');
-    toast('CSV exported!', 'success');
+    toast('බිල් CSV Export විය!', 'success');
+  }
+
+  function exportItemsCSV() {
+    const filtered = getFilteredSales();
+    const { categories } = computeSoldItemsByCategory(filtered);
+    if (categories.length === 0) {
+      toast('Export කිරීමට ආහාර දත්ත නොමැත.', 'warning');
+      return;
+    }
+    const headers = ['කාණ්ඩය', 'ආහාරය (සිංහල)', 'Food Item (EN)', 'ප්‍රමාණය', 'මුදලට විකුණුනු ගණන', 'කොම්බෝ නොමිලේ', 'මුළු ගණන', 'මුළු ආදායම (LKR)'];
+    const csvLines = ['\uFEFF' + headers.join(',')];
+    categories.forEach((cat) => {
+      cat.itemList.forEach((it) => {
+        const vals = [cat.catName, it.nameSi, it.nameEn, it.sizeLabel, it.paidQty, it.freeQty, it.totalQty, it.rev]
+          .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`);
+        csvLines.push(vals.join(','));
+      });
+    });
+    downloadFile(`kasuki-items-report-${$('#report-date-filter').value || 'all'}.csv`, csvLines.join('\n'), 'text/csv;charset=utf-8');
+    toast('ආහාර වාර්තා CSV Export විය!', 'success');
   }
 
   function downloadFile(filename, content, mimeType) {
@@ -1635,10 +1677,8 @@
   -------------------------------------------------------------------------- */
   function populateCategorySelects() {
     const realCats = CATEGORIES.filter((c) => c.id !== 'all' && !c.isCombo);
-    const filterSel = $('#mgr-category-filter');
-    filterSel.innerHTML = `<option value="all">All Categories</option>` + realCats.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('');
-    const modalSel = $('#item-category');
-    modalSel.innerHTML = realCats.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('');
+    $('#mgr-category-filter').innerHTML = `<option value="all">සියලු කාණ්ඩ</option>` + realCats.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('');
+    $('#item-category').innerHTML = realCats.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('');
   }
 
   function renderMenuManager() {
@@ -1647,25 +1687,25 @@
     const filtered = state.menu.filter((m) => {
       if (catF !== 'all' && m.category !== catF) return false;
       if (!q) return true;
-      return m.nameEn.toLowerCase().includes(q) || (m.nameSi || '').toLowerCase().includes(q);
+      return (m.nameSi || '').toLowerCase().includes(q) || (m.nameEn || '').toLowerCase().includes(q);
     });
 
     $('#mgr-table-body').innerHTML = filtered.map((item) => {
       const priceStr = item.sizes.map((s) => `${s.label}: ${formatRs(s.price)}`).join(' · ');
       const statusPill = item.available !== false
-        ? `<button type="button" class="pill pill-success" data-toggle-avail="${escapeHtml(item.id)}">Available</button>`
-        : `<button type="button" class="pill pill-danger" data-toggle-avail="${escapeHtml(item.id)}">Sold Out</button>`;
+        ? `<button type="button" class="pill pill-success" data-toggle-avail="${escapeHtml(item.id)}">තිබේ</button>`
+        : `<button type="button" class="pill pill-danger" data-toggle-avail="${escapeHtml(item.id)}">අවසන්</button>`;
       return `
         <tr>
-          <td><strong>${escapeHtml(item.nameEn)}</strong>${item.desc ? `<br><small style="color:var(--text-muted)">${escapeHtml(item.desc)}</small>` : ''}</td>
-          <td class="sinhala-text">${escapeHtml(item.nameSi || '')}</td>
+          <td class="sinhala-text"><strong>${escapeHtml(item.nameSi || item.nameEn)}</strong>${item.desc ? `<br><small style="color:var(--text-muted)">${escapeHtml(item.desc)}</small>` : ''}</td>
+          <td>${escapeHtml(item.nameEn)}</td>
           <td>${escapeHtml(getCategoryName(item.category))}</td>
           <td class="mono">${escapeHtml(priceStr)}</td>
           <td>${statusPill}</td>
           <td class="actions-col">
             <div class="row-actions">
-              <button type="button" class="ci-action-btn" data-edit-item="${escapeHtml(item.id)}">Edit</button>
-              <button type="button" class="ci-action-btn del" data-delete-item="${escapeHtml(item.id)}">Delete</button>
+              <button type="button" class="ci-action-btn" data-edit-item="${escapeHtml(item.id)}">වෙනස්</button>
+              <button type="button" class="ci-action-btn del" data-delete-item="${escapeHtml(item.id)}">මකන්න</button>
             </div>
           </td>
         </tr>
@@ -1681,17 +1721,16 @@
       renderMenuGrid();
       if (getSheetEndpoint() && navigator.onLine) pushMenuToSheet(true);
     }));
-
     $$('[data-edit-item]').forEach((b) => b.addEventListener('click', () => openMenuItemModal(b.dataset.editItem)));
     $$('[data-delete-item]').forEach((b) => b.addEventListener('click', () => {
       const item = state.menu.find((m) => m.id === b.dataset.deleteItem);
       if (!item) return;
-      if (!confirm(`Delete "${item.nameEn}" from menu?`)) return;
+      if (!confirm(`"${item.nameSi || item.nameEn}" මෙනුවෙන් ඉවත් කරන්නද?`)) return;
       state.menu = state.menu.filter((m) => m.id !== item.id);
       saveJSON(STORAGE_KEYS.menu, state.menu);
       renderMenuManager();
       renderMenuGrid();
-      toast('Menu item deleted');
+      toast('ආහාරය මෙනුවෙන් ඉවත් කරන ලදී');
       if (getSheetEndpoint() && navigator.onLine) pushMenuToSheet(true);
     }));
   }
@@ -1699,10 +1738,10 @@
   function openMenuItemModal(itemId = null) {
     const isEdit = Boolean(itemId);
     const item = isEdit ? state.menu.find((m) => m.id === itemId) : null;
-    $('#modal-item-title').textContent = isEdit ? 'Edit Menu Item' : 'Add Menu Item';
+    $('#modal-item-title').textContent = isEdit ? 'ආහාරය සංස්කරණය කරන්න' : 'අලුත් ආහාරයක් එකතු කරන්න';
     $('#item-edit-id').value = item ? item.id : '';
-    $('#item-name-en').value = item ? item.nameEn : '';
     $('#item-name-si').value = item ? (item.nameSi || '') : '';
+    $('#item-name-en').value = item ? item.nameEn : '';
     $('#item-category').value = item ? item.category : 'kottu';
     $('#item-desc').value = item ? (item.desc || '') : '';
     $('#item-available').checked = item ? item.available !== false : true;
@@ -1712,14 +1751,13 @@
     toggleSizeModeFields();
 
     if (isDual) {
-      $('#item-s1-label').value = item?.sizes[0]?.label || 'Regular';
+      $('#item-s1-label').value = item?.sizes[0]?.label || 'කුඩා';
       $('#item-s1-price').value = item?.sizes[0]?.price ?? '';
-      $('#item-s2-label').value = item?.sizes[1]?.label || 'Large';
+      $('#item-s2-label').value = item?.sizes[1]?.label || 'ලොකු';
       $('#item-s2-price').value = item?.sizes[1]?.price ?? '';
     } else {
       $('#item-price-single').value = item?.sizes[0]?.price ?? '';
     }
-
     openModal('modal-menu-item');
   }
 
@@ -1753,7 +1791,7 @@
     updateSyncStatusUI();
   }
 
-  function saveSettingsFromForm() {
+  async function saveSettingsFromForm() {
     state.settings = {
       ...state.settings,
       businessName: $('#set-biz-name').value.trim() || DEFAULT_SETTINGS.businessName,
@@ -1779,11 +1817,18 @@
     updateHeaderBranding();
     renderOrderContext();
     updateSyncStatusUI();
-    toast('Settings saved!', 'success');
+    toast('සැකසුම් Save කරන ලදී!', 'success');
+
+    if (getSheetEndpoint() && navigator.onLine) {
+      try {
+        await postToSheet({ action: 'saveSettings', settings: state.settings });
+      } catch {}
+      pullAllFromSheet(true);
+    }
   }
 
   /* --------------------------------------------------------------------------
-     GOOGLE SHEETS API SYNC (Google Apps Script Web App)
+     GOOGLE SHEETS CLOUD DATABASE SYNC (Full Cross-Device!)
   -------------------------------------------------------------------------- */
   function getSheetEndpoint() {
     return (state.settings.sheetUrl || '').trim();
@@ -1791,32 +1836,102 @@
 
   async function postToSheet(payload) {
     const url = getSheetEndpoint();
-    if (!url) throw new Error('Google Apps Script URL is not configured.');
-
-    const body = JSON.stringify({
-      ...payload,
-      secret: state.settings.sheetSecret || ''
-    });
-
-    // Using text/plain avoids CORS preflight OPTIONS failure on Google Apps Script Web Apps
+    if (!url) throw new Error('Google Apps Script URL එක සකසා නැත.');
+    const body = JSON.stringify({ ...payload, secret: state.settings.sheetSecret || '' });
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body,
       redirect: 'follow'
     });
-
     const text = await res.text();
     let json = {};
     try {
       json = JSON.parse(text);
     } catch {
-      throw new Error('Unexpected response from Google Apps Script. Ensure Web App access is "Anyone".');
+      throw new Error('Google Apps Script ප්‍රතිචාරය වැරදියි. Deploy → Who has access: "Anyone" තෝරන්න.');
     }
-    if (!json.ok) {
-      throw new Error(json.error || 'Apps Script returned an error.');
-    }
+    if (!json.ok) throw new Error(json.error || 'Sheet API දෝෂයක්.');
     return json;
+  }
+
+  async function pullAllFromSheet(silent = false) {
+    const url = getSheetEndpoint();
+    if (!url) {
+      if (!silent) toast('පළමුව සැකසුම් තුළ Google Sheet URL එක දාන්න.', 'warning');
+      return false;
+    }
+    if (!navigator.onLine) {
+      if (!silent) toast('අන්තර්ජාලය නැත — දේශීය දත්ත පෙන්වයි.', 'warning');
+      return false;
+    }
+
+    state.isSyncing = true;
+    updateSyncStatusUI();
+    try {
+      const secret = encodeURIComponent(state.settings.sheetSecret || '');
+      const sep = url.includes('?') ? '&' : '?';
+      const res = await fetch(`${url}${sep}action=getAll&secret=${secret}`, { redirect: 'follow' });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || 'Sheet දත්ත ලබාගත නොහැක.');
+
+      // 1. Update Menu & Prices if sheet has menu items
+      if (Array.isArray(data.menu) && data.menu.length > 0) {
+        state.menu = data.menu;
+        saveJSON(STORAGE_KEYS.menu, state.menu);
+      }
+
+      // 2. Merge Remote Sales with Local Unsynced Pending Orders (dedup by orderId)
+      if (Array.isArray(data.sales)) {
+        const mergedMap = new Map();
+        // Local unsynced orders always win/stay preserved
+        state.orders.filter((o) => !o.synced).forEach((o) => mergedMap.set(o.orderId, o));
+        // Add all cloud orders from Google Sheet
+        data.sales.forEach((o) => {
+          if (!mergedMap.has(o.orderId)) mergedMap.set(o.orderId, { ...o, synced: true });
+        });
+        // Preserve any local synced orders not yet in top 500 window
+        state.orders.forEach((o) => {
+          if (!mergedMap.has(o.orderId)) mergedMap.set(o.orderId, o);
+        });
+        state.orders = Array.from(mergedMap.values()).sort(
+          (a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0)
+        );
+        saveJSON(STORAGE_KEYS.orders, state.orders);
+      }
+
+      // 3. Apply shared Settings from sheet (preserving local sheetUrl/secret!)
+      if (data.settings && typeof data.settings === 'object') {
+        state.settings = {
+          ...state.settings,
+          ...data.settings,
+          sheetUrl: state.settings.sheetUrl,
+          sheetSecret: state.settings.sheetSecret
+        };
+        saveJSON(STORAGE_KEYS.settings, state.settings);
+        updateHeaderBranding();
+      }
+
+      state.lastSync = new Date().toISOString();
+      localStorage.setItem(STORAGE_KEYS.lastSync, state.lastSync);
+
+      renderMenuGrid();
+      renderComboShowcase();
+      renderOrderContext();
+      if (state.view === 'reports') renderReports();
+      if (state.view === 'menu') renderMenuManager();
+      if (state.view === 'settings') populateSettingsForm();
+
+      if (!silent) toast('Google Sheet එකෙන් සියලුම දත්ත යාවත්කාලීන විය!', 'success');
+      return true;
+    } catch (err) {
+      if (!silent) toast(`Sheet යාවත්කාලීන දෝෂය: ${err.message}`, 'error');
+      else console.warn('Auto pullAll failed:', err);
+      return false;
+    } finally {
+      state.isSyncing = false;
+      updateSyncStatusUI();
+    }
   }
 
   async function syncSingleOrder(order) {
@@ -1831,45 +1946,39 @@
       updateSyncStatusUI();
       if (state.view === 'reports') renderReports();
       return true;
-    } catch (err) {
-      console.warn('Single order sync failed (queued offline):', err);
+    } catch {
       updateSyncStatusUI();
       return false;
     }
   }
 
   async function syncOfflineOrders() {
-    const url = getSheetEndpoint();
-    if (!url) {
-      toast('Add your Google Apps Script Web App URL in Settings first.', 'warning');
+    if (!getSheetEndpoint()) {
+      toast('පළමුව සැකසුම් තුළ Google Sheet URL එක දාන්න.', 'warning');
       switchView('settings');
       return;
     }
     if (!navigator.onLine) {
-      toast('No internet connection — orders remain safely saved offline.', 'warning');
+      toast('අන්තර්ජාලය නැත — ඇණවුම් Offline ලෙස සුරැකී ඇත.', 'warning');
       return;
     }
-
     const pending = state.orders.filter((o) => !o.synced);
     if (pending.length === 0) {
-      toast('All orders are already synced!', 'success');
+      toast('සියලුම ඇණවුම් දැනටමත් Sync වී ඇත!', 'success');
       return;
     }
-
     state.isSyncing = true;
     updateSyncStatusUI();
     try {
       const result = await postToSheet({ action: 'syncOrders', orders: pending });
       const syncedIds = new Set(result.syncedIds || pending.map((o) => o.orderId));
-      state.orders.forEach((o) => {
-        if (syncedIds.has(o.orderId)) o.synced = true;
-      });
+      state.orders.forEach((o) => { if (syncedIds.has(o.orderId)) o.synced = true; });
       saveJSON(STORAGE_KEYS.orders, state.orders);
       state.lastSync = new Date().toISOString();
       localStorage.setItem(STORAGE_KEYS.lastSync, state.lastSync);
-      toast(`Synced ${syncedIds.size} order(s) to Google Sheets!`, 'success');
+      toast(`ඇණවුම් ${syncedIds.size}ක් Google Sheet එකට Sync විය!`, 'success');
     } catch (err) {
-      toast(`Sync failed: ${err.message}`, 'error');
+      toast(`Sync අසාර්ථකයි: ${err.message}`, 'error');
     } finally {
       state.isSyncing = false;
       updateSyncStatusUI();
@@ -1878,57 +1987,49 @@
   }
 
   async function testSheetConnection() {
-    // Use current input value even before clicking Save
     const rawUrl = $('#set-sheet-url').value.trim();
     const out = $('#sheet-test-output');
     out.classList.remove('hidden', 'ok', 'err');
     if (!rawUrl) {
-      out.textContent = 'Please paste your Google Apps Script Web App URL first.';
+      out.textContent = 'කරුණාකර Google Apps Script Web App URL එක ඇතුළත් කරන්න.';
       out.classList.add('err');
       return;
     }
-    out.textContent = 'Testing connection...';
+    out.textContent = 'සම්බන්ධතාවය පරීක්ෂා කරමින්...';
     try {
       const secret = encodeURIComponent($('#set-sheet-secret').value.trim());
       const sep = rawUrl.includes('?') ? '&' : '?';
       const res = await fetch(`${rawUrl}${sep}action=ping&secret=${secret}`, { redirect: 'follow' });
       const data = await res.json();
       if (data.ok) {
-        out.textContent = `Connected! Sheet: "${data.sheetName || 'Kasuki POS'}" · Sales rows: ${data.salesCount ?? 0} · Menu items: ${data.menuCount ?? 0}`;
+        out.textContent = `සාර්ථකව සම්බන්ධ විය! ගොනුව: "${data.sheetName || 'Kasuki POS'}" · බිල්: ${data.salesCount ?? 0} · මෙනු අයිතම: ${data.menuCount ?? 0}`;
         out.classList.add('ok');
-      } else {
-        throw new Error(data.error || 'Invalid response');
-      }
+      } else throw new Error(data.error || 'වැරදි ප්‍රතිචාරය');
     } catch (err) {
-      out.textContent = `Connection failed: ${err.message}`;
+      out.textContent = `සම්බන්ධ වීම අසාර්ථකයි: ${err.message}`;
       out.classList.add('err');
     }
   }
 
   async function pushMenuToSheet(silent = false) {
     if (!getSheetEndpoint()) {
-      if (!silent) toast('Configure Google Apps Script URL in Settings first.', 'warning');
+      if (!silent) toast('පළමුව Google Sheet URL එක සැකසුම් තුළ දාන්න.', 'warning');
       return false;
     }
     if (!navigator.onLine) {
-      if (!silent) toast('Offline — menu saved locally. Push again when online.', 'warning');
+      if (!silent) toast('අන්තර්ජාලය නැත — මෙනුව දේශීයව Save විය.', 'warning');
       return false;
     }
     try {
-      if (!silent) toast('Uploading menu to Google Sheets...');
+      if (!silent) toast('මෙනුව Google Sheet එකට යවමින්...');
       const res = await postToSheet({ action: 'saveMenu', menu: state.menu });
       state.lastSync = new Date().toISOString();
       localStorage.setItem(STORAGE_KEYS.lastSync, state.lastSync);
       updateSyncStatusUI();
-      if (!silent) {
-        toast(`Uploaded ${res.count ?? state.menu.length} menu items to Google Sheets!`, 'success');
-      } else {
-        toast('Menu & prices updated in Google Sheets!', 'success');
-      }
+      toast(silent ? 'මිල ගණන් Google Sheet එකේ update විය!' : `අයිතම ${res.count ?? state.menu.length}ක් Google Sheet එකට යවන ලදී!`, 'success');
       return true;
     } catch (err) {
-      if (!silent) toast(`Menu upload failed: ${err.message}`, 'error');
-      else console.warn('Auto menu push failed:', err);
+      if (!silent) toast(`මෙනුව යැවීම අසාර්ථකයි: ${err.message}`, 'error');
       return false;
     }
   }
@@ -1936,21 +2037,21 @@
   async function pullMenuFromSheet(silent = false) {
     const url = getSheetEndpoint();
     if (!url) {
-      if (!silent) toast('Configure Google Apps Script URL in Settings first.', 'warning');
+      if (!silent) toast('පළමුව Google Sheet URL එක සැකසුම් තුළ දාන්න.', 'warning');
       return false;
     }
     if (!navigator.onLine) {
-      if (!silent) toast('Offline — using saved local menu.', 'warning');
+      if (!silent) toast('අන්තර්ජාලය නැත.', 'warning');
       return false;
     }
     try {
-      if (!silent) toast('Fetching menu from Google Sheets...');
+      if (!silent) toast('Google Sheet එකෙන් මෙනුව ගනිමින්...');
       const secret = encodeURIComponent(state.settings.sheetSecret || '');
       const sep = url.includes('?') ? '&' : '?';
       const res = await fetch(`${url}${sep}action=getMenu&secret=${secret}`, { redirect: 'follow' });
       const data = await res.json();
       if (!data.ok || !Array.isArray(data.menu) || data.menu.length === 0) {
-        if (!silent) throw new Error(data.error || 'No menu items found in sheet.');
+        if (!silent) throw new Error(data.error || 'Sheet එකේ මෙනු අයිතම නොමැත.');
         return false;
       }
       state.menu = data.menu;
@@ -1961,53 +2062,57 @@
       state.lastSync = new Date().toISOString();
       localStorage.setItem(STORAGE_KEYS.lastSync, state.lastSync);
       updateSyncStatusUI();
-      if (!silent) {
-        toast(`Pulled ${data.menu.length} menu items from Google Sheets!`, 'success');
-      }
+      if (!silent) toast(`අයිතම ${data.menu.length}ක් Sheet එකෙන් ලබාගන්නා ලදී!`, 'success');
       return true;
     } catch (err) {
-      if (!silent) toast(`Pull menu failed: ${err.message}`, 'error');
-      else console.warn('Auto menu pull failed:', err);
+      if (!silent) toast(`ලබාගැනීම අසාර්ථකයි: ${err.message}`, 'error');
       return false;
     }
   }
 
+  function copyShareLink() {
+    const url = getSheetEndpoint();
+    if (!url) {
+      toast('පළමුව Google Sheet URL එක දමා Save කරන්න.', 'warning');
+      return;
+    }
+    const base = `${window.location.origin}${window.location.pathname}`;
+    const secretPart = state.settings.sheetSecret ? `&secret=${encodeURIComponent(state.settings.sheetSecret)}` : '';
+    const shareUrl = `${base}?sheet=${encodeURIComponent(url)}${secretPart}`;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(shareUrl).then(() => {
+        toast('වෙනත් දුරකථන Link එක Copy විය! ඕනෑම උපාංගයකින් open කරන්න.', 'success');
+      }).catch(() => prompt('මෙම Link එක Copy කරගන්න:', shareUrl));
+    } else {
+      prompt('මෙම Link එක Copy කරගන්න:', shareUrl);
+    }
+  }
+
   /* --------------------------------------------------------------------------
-     MOBILE CART DRAWER
+     MOBILE CART & EVENTS
   -------------------------------------------------------------------------- */
   function openMobileCart() {
     $('#cart-pane').classList.add('open-mobile');
     $('#cart-backdrop').classList.remove('hidden');
   }
-
   function closeMobileCart() {
     $('#cart-pane').classList.remove('open-mobile');
     $('#cart-backdrop').classList.add('hidden');
   }
 
-  /* --------------------------------------------------------------------------
-     EVENT WIRING
-  -------------------------------------------------------------------------- */
   function bindEvents() {
-    // Primary Nav
-    $$('.nav-tab').forEach((tab) => {
-      tab.addEventListener('click', () => switchView(tab.dataset.view));
-    });
-
-    // Topbar Utilities
-    $('#btn-theme-toggle').addEventListener('click', () => {
-      applyTheme(state.theme === 'dark' ? 'light' : 'dark');
-    });
+    $$('.nav-tab').forEach((tab) => tab.addEventListener('click', () => switchView(tab.dataset.view)));
+    $('#btn-theme-toggle').addEventListener('click', () => applyTheme(state.theme === 'dark' ? 'light' : 'dark'));
 
     $('#btn-sync-status').addEventListener('click', () => {
       const pending = state.orders.filter((o) => !o.synced).length;
       if (!getSheetEndpoint()) {
         switchView('settings');
-        toast('Configure Google Sheets URL to enable cloud sync.');
+        toast('Google Sheet URL එක මෙහි ඇතුළත් කරන්න.');
       } else if (pending > 0) {
         syncOfflineOrders();
       } else {
-        toast('Google Sheets is up to date!', 'success');
+        pullAllFromSheet(false);
       }
     });
 
@@ -2016,13 +2121,11 @@
       openModal('modal-held');
     });
 
-    // PWA Install Prompt
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       state.deferredInstallPrompt = e;
       $('#btn-install-pwa').classList.remove('hidden');
     });
-
     $('#btn-install-pwa').addEventListener('click', async () => {
       if (!state.deferredInstallPrompt) return;
       state.deferredInstallPrompt.prompt();
@@ -2031,26 +2134,19 @@
       $('#btn-install-pwa').classList.add('hidden');
     });
 
-    // Network online/offline listeners
     window.addEventListener('online', () => {
       updateSyncStatusUI();
-      const pending = state.orders.filter((o) => !o.synced).length;
-      if (pending > 0 && getSheetEndpoint()) {
-        toast('Back online — syncing pending orders...');
-        syncOfflineOrders();
+      if (getSheetEndpoint()) {
+        syncOfflineOrders().then(() => pullAllFromSheet(true));
       }
     });
     window.addEventListener('offline', updateSyncStatusUI);
 
-    // Order Mode Buttons
-    $$('.mode-btn').forEach((btn) => {
-      btn.addEventListener('click', () => setOrderMode(btn.dataset.mode));
-    });
+    $$('.mode-btn').forEach((btn) => btn.addEventListener('click', () => setOrderMode(btn.dataset.mode)));
     $('#btn-order-context').addEventListener('click', openContextEditor);
     $('#btn-cart-meta').addEventListener('click', openContextEditor);
     $('#btn-edit-delivery').addEventListener('click', openDeliveryModal);
 
-    // Search
     const searchInput = $('#menu-search');
     const clearSearchBtn = $('#btn-clear-search');
     searchInput.addEventListener('input', () => {
@@ -2068,25 +2164,19 @@
       searchInput.focus();
     });
 
-    // Featured Combo Quick Button
-    $('#btn-add-featured-combo').addEventListener('click', () => {
-      addComboToCart(COMBO_OFFERS[0].id);
-    });
+    $('#btn-add-featured-combo').addEventListener('click', () => addComboToCart(COMBO_OFFERS[0].id));
 
-    // Cart Controls
     $('#btn-clear-cart').addEventListener('click', () => {
       if (state.cart.length === 0) return;
-      if (confirm('Clear all items in the current order?')) clearCart();
+      if (confirm('වත්මන් ඇණවුමේ සියලුම ආහාර ඉවත් කරන්නද?')) clearCart();
     });
     $('#btn-hold-order').addEventListener('click', holdCurrentOrder);
     $('#btn-quick-kot').addEventListener('click', () => {
       if (state.cart.length === 0) return;
-      const draftOrder = buildOrderObjectFromCart(false);
-      openPrintPreview(draftOrder, 'kot', state.settings.kotLang);
+      openPrintPreview(buildOrderObjectFromCart(false), 'kot', state.settings.kotLang);
     });
     $('#btn-open-checkout').addEventListener('click', openCheckoutModal);
 
-    // Discount Controls
     $$('#disc-type-rs, #disc-type-pct').forEach((b) => {
       b.addEventListener('click', () => {
         state.discountType = b.dataset.disc;
@@ -2099,27 +2189,14 @@
       renderCart();
     });
 
-    // Mobile Cart Sheet
     $('#mobile-cart-bar').addEventListener('click', openMobileCart);
     $('#btn-close-cart-mobile').addEventListener('click', closeMobileCart);
     $('#cart-backdrop').addEventListener('click', closeMobileCart);
 
-    // Generic Modal Close Buttons & Backdrop click
-    $$('[data-close]').forEach((btn) => {
-      btn.addEventListener('click', () => closeModal(btn.dataset.close));
-    });
-    $$('.modal-backdrop').forEach((backdrop) => {
-      backdrop.addEventListener('click', (e) => {
-        if (e.target === backdrop) closeModal(backdrop.id);
-      });
-    });
+    $$('[data-close]').forEach((btn) => btn.addEventListener('click', () => closeModal(btn.dataset.close)));
+    $$('.modal-backdrop').forEach((bd) => bd.addEventListener('click', (e) => { if (e.target === bd) closeModal(bd.id); }));
 
-    // Delivery Form
-    $$('#quick-delivery-fees .chip-btn').forEach((chip) => {
-      chip.addEventListener('click', () => {
-        $('#del-fee').value = chip.dataset.fee;
-      });
-    });
+    $$('#quick-delivery-fees .chip-btn').forEach((chip) => chip.addEventListener('click', () => { $('#del-fee').value = chip.dataset.fee; }));
     $('#form-delivery').addEventListener('submit', (e) => {
       e.preventDefault();
       state.deliveryInfo = {
@@ -2131,22 +2208,18 @@
       renderOrderContext();
       renderCart();
       closeModal('modal-delivery');
-      toast('Delivery info saved', 'success');
+      toast('ඩෙලිවරි විස්තර Save විය', 'success');
     });
 
-    // Note Modal
     $$('#note-quick-chips .chip-btn').forEach((chip) => {
       chip.addEventListener('click', () => {
         const inp = $('#note-custom-input');
-        const val = chip.dataset.note;
         const parts = inp.value.split(',').map((s) => s.trim()).filter(Boolean);
-        if (!parts.includes(val)) parts.push(val);
+        if (!parts.includes(chip.dataset.note)) parts.push(chip.dataset.note);
         inp.value = parts.join(', ');
       });
     });
-    $('#btn-clear-note').addEventListener('click', () => {
-      $('#note-custom-input').value = '';
-    });
+    $('#btn-clear-note').addEventListener('click', () => { $('#note-custom-input').value = ''; });
     $('#btn-save-note').addEventListener('click', () => {
       if (state.editingNoteIndex === null) return;
       const item = state.cart[state.editingNoteIndex];
@@ -2155,15 +2228,13 @@
       closeModal('modal-note');
     });
 
-    // Checkout Modal
     $('#pay-method-cash').addEventListener('click', () => setCheckoutPaymentMethod('cash'));
     $('#pay-method-card').addEventListener('click', () => setCheckoutPaymentMethod('card'));
     $('#chk-cash-received').addEventListener('input', updateChangeCalculation);
     $$('.tender-btn').forEach((b) => {
       b.addEventListener('click', () => {
-        const t = b.dataset.tender;
         const total = getCurrentTotals().grandTotal;
-        $('#chk-cash-received').value = t === 'exact' ? String(total) : t;
+        $('#chk-cash-received').value = b.dataset.tender === 'exact' ? String(total) : b.dataset.tender;
         updateChangeCalculation();
         playTapSound(560);
       });
@@ -2178,46 +2249,25 @@
     $('#btn-complete-bill').addEventListener('click', () => finalizeOrder('bill'));
     $('#btn-complete-kot-bill').addEventListener('click', () => finalizeOrder('both'));
 
-    // Print Preview Modal
-    $$('#print-doc-toggle .seg-btn').forEach((b) => {
-      b.addEventListener('click', () => {
-        state.previewDoc = b.dataset.doc;
-        renderPrintPreview(false);
-      });
-    });
-    $$('#print-width-toggle .seg-btn').forEach((b) => {
-      b.addEventListener('click', () => {
-        state.previewWidth = b.dataset.width;
-        renderPrintPreview(false);
-      });
-    });
-    $$('#print-kot-lang-toggle .seg-btn').forEach((b) => {
-      b.addEventListener('click', () => {
-        state.previewKotLang = b.dataset.lang;
-        renderPrintPreview(false);
-      });
-    });
+    $$('#print-doc-toggle .seg-btn').forEach((b) => b.addEventListener('click', () => { state.previewDoc = b.dataset.doc; renderPrintPreview(false); }));
+    $$('#print-width-toggle .seg-btn').forEach((b) => b.addEventListener('click', () => { state.previewWidth = b.dataset.width; renderPrintPreview(false); }));
+    $$('#print-kot-lang-toggle .seg-btn').forEach((b) => b.addEventListener('click', () => { state.previewKotLang = b.dataset.lang; renderPrintPreview(false); }));
     $('#btn-print-now').addEventListener('click', () => triggerPrint('single'));
     $('#btn-print-both-now').addEventListener('click', () => triggerPrint('both'));
 
-    // Reports View
+    // Reports
     $('#report-date-filter').addEventListener('change', renderReports);
-    $('#btn-report-today').addEventListener('click', () => {
-      $('#report-date-filter').value = getTodayStr();
-      renderReports();
-    });
-    $('#btn-report-all-dates').addEventListener('click', () => {
-      $('#report-date-filter').value = '';
-      renderReports();
-    });
+    $('#btn-report-today').addEventListener('click', () => { $('#report-date-filter').value = getTodayStr(); renderReports(); });
+    $('#btn-report-all-dates').addEventListener('click', () => { $('#report-date-filter').value = ''; renderReports(); });
+    $('#btn-refresh-cloud-sales').addEventListener('click', () => pullAllFromSheet(false));
     $('#sales-search').addEventListener('input', renderReports);
     $('#sales-filter-mode').addEventListener('change', renderReports);
     $('#sales-filter-payment').addEventListener('change', renderReports);
     $('#sales-filter-sync').addEventListener('change', renderReports);
     $('#btn-export-csv').addEventListener('click', exportSalesCSV);
+    $('#btn-export-items-csv').addEventListener('click', exportItemsCSV);
     $('#btn-sync-from-reports').addEventListener('click', syncOfflineOrders);
 
-    // Order Detail Modal Reprints
     $('#btn-detail-print-bill').addEventListener('click', () => {
       const o = state.orders.find((x) => x.orderId === state.detailOrderId);
       if (o) { closeModal('modal-order-detail'); openPrintPreview(o, 'bill'); }
@@ -2233,13 +2283,13 @@
     $('#btn-add-menu-item').addEventListener('click', () => openMenuItemModal(null));
     $('#item-size-mode').addEventListener('change', toggleSizeModeFields);
     $('#btn-reset-menu').addEventListener('click', () => {
-      if (!confirm('Reset the menu back to default New Kasuki Family Restaurant items and placeholder LKR prices?')) return;
+      if (!confirm('මෙනුව මුල් ආහාර සහ මිල ගණන් වලට නැවත සකසන්නද?')) return;
       state.menu = structuredCloneSafe(DEFAULT_MENU);
       saveJSON(STORAGE_KEYS.menu, state.menu);
       renderMenuManager();
       renderMenuGrid();
       renderComboShowcase();
-      toast('Default menu restored!', 'success');
+      toast('මුල් මෙනුව ප්‍රතිස්ථාපනය විය!', 'success');
       if (getSheetEndpoint() && navigator.onLine) pushMenuToSheet(true);
     });
     $('#btn-pull-menu-sheet').addEventListener('click', () => pullMenuFromSheet(false));
@@ -2251,16 +2301,16 @@
       const isDual = $('#item-size-mode').value === 'dual';
       const sizes = isDual
         ? [
-            { key: 'R', label: $('#item-s1-label').value.trim() || 'Regular', price: Math.max(0, Number($('#item-s1-price').value) || 0) },
-            { key: 'L', label: $('#item-s2-label').value.trim() || 'Large', price: Math.max(0, Number($('#item-s2-price').value) || 0) }
+            { key: 'R', label: $('#item-s1-label').value.trim() || 'කුඩා', price: Math.max(0, Number($('#item-s1-price').value) || 0) },
+            { key: 'L', label: $('#item-s2-label').value.trim() || 'ලොකු', price: Math.max(0, Number($('#item-s2-price').value) || 0) }
           ]
-        : [{ key: 'S', label: 'Regular', price: Math.max(0, Number($('#item-price-single').value) || 0) }];
+        : [{ key: 'S', label: 'එකක්', price: Math.max(0, Number($('#item-price-single').value) || 0) }];
 
       const payload = {
         id: editId || `custom-${Date.now()}`,
         category: $('#item-category').value,
-        nameEn: $('#item-name-en').value.trim(),
-        nameSi: $('#item-name-si').value.trim() || $('#item-name-en').value.trim(),
+        nameSi: $('#item-name-si').value.trim(),
+        nameEn: $('#item-name-en').value.trim() || $('#item-name-si').value.trim(),
         desc: $('#item-desc').value.trim(),
         available: $('#item-available').checked,
         sizes
@@ -2278,7 +2328,7 @@
       renderMenuManager();
       renderMenuGrid();
       renderComboShowcase();
-      toast(editId ? 'Menu item updated!' : 'Menu item added!', 'success');
+      toast(editId ? 'ආහාරය යාවත්කාලීන විය!' : 'අලුත් ආහාරය එකතු විය!', 'success');
       if (getSheetEndpoint() && navigator.onLine) pushMenuToSheet(true);
     });
 
@@ -2286,8 +2336,9 @@
     $('#btn-save-settings').addEventListener('click', saveSettingsFromForm);
     $('#btn-test-sheet').addEventListener('click', testSheetConnection);
     $('#btn-sync-offline').addEventListener('click', syncOfflineOrders);
-    $('#btn-settings-pull-menu').addEventListener('click', () => pullMenuFromSheet(false));
+    $('#btn-settings-pull-all').addEventListener('click', () => pullAllFromSheet(false));
     $('#btn-settings-push-menu').addEventListener('click', () => pushMenuToSheet(false));
+    $('#btn-copy-share-link').addEventListener('click', copyShareLink);
 
     $('#btn-export-backup').addEventListener('click', () => {
       const backup = {
@@ -2299,7 +2350,7 @@
         tokenState: state.tokenState
       };
       downloadFile(`kasuki-pos-backup-${getTodayStr()}.json`, JSON.stringify(backup, null, 2), 'application/json');
-      toast('Backup JSON downloaded!', 'success');
+      toast('Backup ගොනුව බාගත විය!', 'success');
     });
 
     $('#input-import-backup').addEventListener('change', (e) => {
@@ -2320,9 +2371,9 @@
           renderComboShowcase();
           updateHeldBadge();
           updateSyncStatusUI();
-          toast('Backup imported successfully!', 'success');
+          toast('Backup දත්ත සාර්ථකව ඇතුළත් විය!', 'success');
         } catch {
-          toast('Invalid backup JSON file.', 'error');
+          toast('වලංගු නොවන Backup ගොනුවකි.', 'error');
         }
       };
       reader.readAsText(file);
@@ -2330,15 +2381,15 @@
     });
 
     $('#btn-clear-orders').addEventListener('click', () => {
-      if (!confirm('Delete ALL locally stored sales history? Export a CSV or JSON backup first!')) return;
+      if (!confirm('දේශීයව Save වී ඇති සියලුම විකුණුම් ඉතිහාසය මකන්නද? පළමුව Backup එකක් ගන්න!')) return;
       state.orders = [];
       saveJSON(STORAGE_KEYS.orders, state.orders);
       updateSyncStatusUI();
       if (state.view === 'reports') renderReports();
-      toast('Local sales history cleared');
+      toast('දේශීය විකුණුම් ඉතිහාසය මකන ලදී');
     });
 
-    // Desktop Keyboard Shortcuts
+    // Keyboard shortcuts
     document.addEventListener('keydown', (e) => {
       const inInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
       if (e.key === 'Escape') {
@@ -2347,34 +2398,21 @@
         return;
       }
       if ((e.key === '/' && !inInput) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) {
-        e.preventDefault();
-        switchView('billing');
-        $('#menu-search').focus();
+        e.preventDefault(); switchView('billing'); $('#menu-search').focus();
       } else if (e.key === 'F2') {
-        e.preventDefault();
-        switchView('billing');
-        setOrderMode('dine-in');
+        e.preventDefault(); switchView('billing'); setOrderMode('dine-in');
       } else if (e.key === 'F3') {
-        e.preventDefault();
-        switchView('billing');
-        setOrderMode('takeaway');
+        e.preventDefault(); switchView('billing'); setOrderMode('takeaway');
       } else if (e.key === 'F4') {
-        e.preventDefault();
-        switchView('billing');
-        setOrderMode('delivery');
+        e.preventDefault(); switchView('billing'); setOrderMode('delivery');
       } else if (e.key === 'F8' && state.cart.length > 0) {
-        e.preventDefault();
-        openPrintPreview(buildOrderObjectFromCart(false), 'kot', state.settings.kotLang);
+        e.preventDefault(); openPrintPreview(buildOrderObjectFromCart(false), 'kot', state.settings.kotLang);
       } else if (e.key === 'F9' && state.cart.length > 0) {
-        e.preventDefault();
-        openCheckoutModal();
+        e.preventDefault(); openCheckoutModal();
       }
     });
   }
 
-  /* --------------------------------------------------------------------------
-     SERVICE WORKER REGISTRATION
-  -------------------------------------------------------------------------- */
   function registerServiceWorker() {
     if (!('serviceWorker' in navigator)) return;
     window.addEventListener('load', () => {
@@ -2384,20 +2422,16 @@
           if (!nw) return;
           nw.addEventListener('statechange', () => {
             if (nw.state === 'installed' && navigator.serviceWorker.controller) {
-              toast('Update ready — refresh to get latest Kasuki POS.', 'info');
+              toast('අලුත් යාවත්කාලීනයක් සූදානම් — පිටුව Refresh කරන්න.', 'info');
             }
           });
         });
-      }).catch((err) => {
-        console.warn('SW registration skipped:', err);
-      });
+      }).catch(() => {});
     });
   }
 
-  /* --------------------------------------------------------------------------
-     INIT
-  -------------------------------------------------------------------------- */
   function init() {
+    applyUrlDatabaseParams();
     applyTheme(state.theme);
     updateHeaderBranding();
     ensureDailyToken();
@@ -2412,11 +2446,12 @@
     bindEvents();
     registerServiceWorker();
 
-    // Auto-sync latest prices/menu and any queued offline orders on startup
+    // Auto-sync entire database (Menu, Prices, Sales, Settings) from ANY device!
     if (getSheetEndpoint() && navigator.onLine) {
-      pullMenuFromSheet(true);
       if (state.orders.some((o) => !o.synced)) {
-        syncOfflineOrders();
+        syncOfflineOrders().then(() => pullAllFromSheet(true));
+      } else {
+        pullAllFromSheet(true);
       }
     }
   }

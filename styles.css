@@ -1653,6 +1653,139 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .bd-fill.takeaway { background: var(--success); }
 .bd-fill.delivery { background: var(--warning); }
 
+/* Sold Items by Category Breakdown */
+.sold-category-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sold-cat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 12px;
+}
+
+.sold-cat-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sold-cat-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sold-cat-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.sold-cat-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.sold-cat-stats {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.sold-cat-qty {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.sold-cat-rev {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-top: 3px;
+}
+
+.sold-item-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sold-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+}
+
+.sold-item-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.sold-item-name {
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.25;
+}
+
+.sold-item-meta {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.sold-item-right {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.sold-item-count {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-weight: 800;
+  font-size: 12.5px;
+  color: var(--success);
+  background: var(--success-soft);
+  padding: 2px 8px;
+  border-radius: 99px;
+}
+
+.sold-item-amt {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.sold-cat-empty {
+  font-size: 12px;
+  color: var(--text-muted);
+  padding: 12px 0;
+  text-align: center;
+}
+
 /* Data Tables */
 .table-card {
   padding: 0;

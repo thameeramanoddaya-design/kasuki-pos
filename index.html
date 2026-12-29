@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark" data-paper-width="80mm">
+<html lang="si" data-theme="dark" data-paper-width="80mm">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Kasuki POS — New Kasuki Family Restaurant</title>
-  <meta name="description" content="Fast, touch-friendly offline-first Point of Sale (POS) Progressive Web App for New Kasuki Family Restaurant, Ingiriya, Sri Lanka." />
+  <title>කසුකි POS — නිව් කසුකි ෆැමිලි රෙස්ටුරන්ට්</title>
+  <meta name="description" content="නිව් කසුකි ෆැමිලි රෙස්ටුරන්ට්, ඉංගිරිය සඳහා සම්පූර්ණ සිංහල, වේගවත් Point of Sale (POS) පද්ධතිය." />
 
   <!-- PWA & Mobile Web App Meta -->
   <link rel="manifest" href="./manifest.json" />
@@ -17,10 +17,10 @@
   <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
 
-  <!-- Google Fonts (graceful offline fallback via service worker + system stacks) -->
+  <!-- Google Fonts (Sinhala + Inter + Mono) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Sinhala:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Sinhala:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="./styles.css" />
 </head>
@@ -30,54 +30,54 @@
   ========================================================== -->
   <div id="app" class="app-shell no-print">
 
-    <!-- Top Navigation Bar -->
+    <!-- ඉහළ මෙනු තීරුව (Top Navigation Bar) -->
     <header class="topbar">
       <div class="topbar-brand">
-        <img src="./icons/icon-192.png" alt="Kasuki POS" class="brand-logo" width="38" height="38" />
+        <img src="./icons/icon-192.png" alt="කසුකි POS" class="brand-logo" width="38" height="38" />
         <div class="brand-text">
-          <h1 class="brand-title" id="header-brand-name">Kasuki POS</h1>
-          <span class="brand-subtitle" id="header-brand-sub">New Kasuki · Ingiriya</span>
+          <h1 class="brand-title" id="header-brand-name">කසුකි POS</h1>
+          <span class="brand-subtitle" id="header-brand-sub">නිව් කසුකි · ඉංගිරිය</span>
         </div>
       </div>
 
-      <nav class="topbar-nav" aria-label="Primary Navigation">
+      <nav class="topbar-nav" aria-label="ප්‍රධාන මෙනුව">
         <button class="nav-tab active" data-view="billing" id="nav-billing" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="15" x2="12" y2="15"/></svg>
-          <span>Billing</span>
+          <span>බිල්පත්</span>
         </button>
         <button class="nav-tab" data-view="reports" id="nav-reports" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-          <span>Sales</span>
+          <span>විකුණුම්</span>
         </button>
         <button class="nav-tab" data-view="menu" id="nav-menu" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
-          <span>Menu</span>
+          <span>මෙනුව</span>
         </button>
         <button class="nav-tab" data-view="settings" id="nav-settings" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          <span>Settings</span>
+          <span>සැකසුම්</span>
         </button>
       </nav>
 
       <div class="topbar-actions">
-        <button class="status-chip" id="btn-sync-status" type="button" title="Sync status — click to sync pending orders">
+        <button class="status-chip" id="btn-sync-status" type="button" title="Google Sheet සම්බන්ධතා තත්වය — Sync කිරීමට ඔබන්න">
           <span class="status-dot" id="network-dot"></span>
-          <span id="sync-status-label">Offline Mode</span>
+          <span id="sync-status-label">Offline මාදිලිය</span>
           <span class="badge-pill hidden" id="pending-sync-badge">0</span>
         </button>
 
-        <button class="icon-btn" id="btn-held-orders" type="button" title="Held / Open Table Orders" aria-label="Held Orders">
+        <button class="icon-btn" id="btn-held-orders" type="button" title="විවෘත / තබාගත් ඇණවුම්" aria-label="තබාගත් ඇණවුම්">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg>
-          <span class="btn-label-sm">Open</span>
+          <span class="btn-label-sm">විවෘත</span>
           <span class="badge-pill badge-accent hidden" id="held-count-badge">0</span>
         </button>
 
-        <button class="icon-btn hidden" id="btn-install-pwa" type="button" title="Install Kasuki POS App">
+        <button class="icon-btn hidden" id="btn-install-pwa" type="button" title="කසුකි POS ඇප් එක ස්ථාපනය කරන්න">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           <span class="btn-label-sm">Install</span>
         </button>
 
-        <button class="icon-btn" id="btn-theme-toggle" type="button" title="Toggle Light / Dark Theme" aria-label="Toggle Theme">
+        <button class="icon-btn" id="btn-theme-toggle" type="button" title="ආලෝක / අඳුරු තේමාව මාරු කරන්න" aria-label="තේමාව මාරු කරන්න">
           <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
           <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
         </button>
@@ -85,39 +85,37 @@
     </header>
 
     <!-- =======================================================
-         VIEW 1: BILLING / POS SCREEN
+         VIEW 1: බිල්පත් තිරය (BILLING / POS)
     ======================================================== -->
     <main id="view-billing" class="view active">
       <div class="pos-layout">
 
-        <!-- LEFT: ORDER TYPE + MENU CATALOG -->
-        <section class="menu-pane" aria-label="Menu & Order Mode">
-          <!-- Order Type Selector Bar -->
+        <!-- වම් පස: ඇණවුම් වර්ගය සහ මෙනුව -->
+        <section class="menu-pane" aria-label="මෙනුව සහ ඇණවුම් වර්ගය">
           <div class="order-mode-bar">
-            <div class="mode-tabs" role="tablist" aria-label="Order Type">
+            <div class="mode-tabs" role="tablist" aria-label="ඇණවුම් වර්ගය">
               <button class="mode-btn active" data-mode="dine-in" id="mode-dine-in" type="button" role="tab" aria-selected="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18M5 10v8M19 10v8M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-                <span>Dine-In</span>
+                <span>මෙහි ආහාර</span>
               </button>
               <button class="mode-btn" data-mode="takeaway" id="mode-takeaway" type="button" role="tab" aria-selected="false">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-                <span>Takeaway</span>
+                <span>ගෙන යාම</span>
               </button>
               <button class="mode-btn" data-mode="delivery" id="mode-delivery" type="button" role="tab" aria-selected="false">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/></svg>
-                <span>Delivery</span>
+                <span>ඩෙලිවරි</span>
               </button>
             </div>
 
-            <!-- Dynamic Context Pill (Table / Token / Delivery Info) -->
             <button class="mode-context-btn" id="btn-order-context" type="button">
-              <span class="context-label" id="context-label">TABLE</span>
-              <span class="context-value" id="context-value">Table 1</span>
+              <span class="context-label" id="context-label">මේසය</span>
+              <span class="context-value" id="context-value">මේසය 1</span>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
             </button>
           </div>
 
-          <!-- Search + Combo CTA Row -->
+          <!-- සෙවුම් කොටුව සහ කොම්බෝ දීමනා බොත්තම -->
           <div class="search-combo-row">
             <div class="search-wrap">
               <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -125,77 +123,69 @@
                 type="search"
                 id="menu-search"
                 class="search-input"
-                placeholder="Search Kottu, Rice, කොත්තු..."
+                placeholder="කොත්තු, රයිස්, Kottu, බීම සොයන්න..."
                 autocomplete="off"
-                aria-label="Search menu items in English or Sinhala"
+                aria-label="ආහාර සොයන්න"
               />
-              <button class="search-clear hidden" id="btn-clear-search" type="button" aria-label="Clear search">&times;</button>
+              <button class="search-clear hidden" id="btn-clear-search" type="button" aria-label="සෙවුම මකන්න">&times;</button>
             </div>
 
-            <button class="combo-trigger-btn" id="btn-add-featured-combo" type="button" title="Add Buy 2 Large Mix Rice + 1 Free Regular Chicken Kottu">
-              <span class="combo-tag">COMBO</span>
-              <span class="combo-trigger-text">2L Mix Rice + Free Kottu</span>
+            <button class="combo-trigger-btn" id="btn-add-featured-combo" type="button" title="ලොකු මික්ස් රයිස් 2ක් ගන්න, පොඩි චිකන් කොත්තු 1ක් නොමිලේ!">
+              <span class="combo-tag">කොම්බෝ</span>
+              <span class="combo-trigger-text">මික්ස් රයිස් 2 + කොත්තු නොමිලේ</span>
             </button>
           </div>
 
-          <!-- Category Filter Pills -->
-          <div class="category-bar" id="category-bar" role="tablist" aria-label="Menu Categories">
-            <!-- Rendered by app.js -->
-          </div>
+          <!-- කාණ්ඩ බොත්තම් -->
+          <div class="category-bar" id="category-bar" role="tablist" aria-label="ආහාර කාණ්ඩ"></div>
 
-          <!-- Active Combos Section (shown in "All" or "Combos" tab) -->
-          <div id="combo-showcase" class="combo-showcase">
-            <!-- Rendered by app.js -->
-          </div>
+          <!-- කොම්බෝ දීමනා කාඩ්පත -->
+          <div id="combo-showcase" class="combo-showcase"></div>
 
-          <!-- Menu Grid -->
-          <div class="menu-grid" id="menu-grid" aria-live="polite">
-            <!-- Rendered by app.js -->
-          </div>
+          <!-- ආහාර ජාලය -->
+          <div class="menu-grid" id="menu-grid" aria-live="polite"></div>
         </section>
 
-        <!-- RIGHT: ORDER CART & BILLING PANEL -->
-        <aside class="cart-pane" id="cart-pane" aria-label="Current Order">
+        <!-- දකුණු පස: වත්මන් ඇණවුම (Cart) -->
+        <aside class="cart-pane" id="cart-pane" aria-label="වත්මන් ඇණවුම">
           <div class="cart-sheet-handle" id="cart-sheet-handle" aria-hidden="true"></div>
 
           <div class="cart-header">
             <div class="cart-title-group">
               <div class="cart-title-row">
-                <h2>Current Order</h2>
+                <h2>වත්මන් ඇණවුම</h2>
                 <span class="cart-count-pill" id="cart-item-count">0 items</span>
               </div>
               <button class="cart-order-meta" id="btn-cart-meta" type="button">
-                <span id="cart-mode-badge" class="meta-badge">Dine-In</span>
-                <span id="cart-target-text">Table 1</span>
+                <span id="cart-mode-badge" class="meta-badge">මෙහි ආහාර</span>
+                <span id="cart-target-text">මේසය 1</span>
               </button>
             </div>
             <div class="cart-header-btns">
-              <button class="cart-close-mobile" id="btn-close-cart-mobile" type="button" aria-label="Close cart">&times;</button>
-              <button class="btn-subtle danger" id="btn-clear-cart" type="button" title="Clear Order">Clear</button>
+              <button class="cart-close-mobile" id="btn-close-cart-mobile" type="button" aria-label="වසන්න">&times;</button>
+              <button class="btn-subtle danger" id="btn-clear-cart" type="button" title="ඇණවුම හිස් කරන්න">හිස් කරන්න</button>
             </div>
           </div>
 
-          <!-- Delivery Summary Strip (only visible when Delivery mode active) -->
+          <!-- ඩෙලිවරි විස්තර තීරුව -->
           <div class="delivery-strip hidden" id="delivery-strip">
             <div class="delivery-strip-info">
-              <strong id="ds-name">Customer details required</strong>
-              <span id="ds-detail">Tap to enter name, phone, address &amp; fee</span>
+              <strong id="ds-name">පාරිභෝගික විස්තර අවශ්‍යයි</strong>
+              <span id="ds-detail">නම, දුරකථන, ලිපිනය සහ ගාස්තුව ඇතුළත් කරන්න</span>
             </div>
-            <button class="btn-xs" id="btn-edit-delivery" type="button">Edit</button>
+            <button class="btn-xs" id="btn-edit-delivery" type="button">වෙනස් කරන්න</button>
           </div>
 
-          <!-- Cart Items List -->
-          <div class="cart-items" id="cart-items">
-            <!-- Rendered by app.js -->
-          </div>
+          <!-- ඇණවුම් ලැයිස්තුව -->
+          <div class="cart-items" id="cart-items"></div>
 
-          <!-- Cart Totals & Controls -->
+          <!-- එකතුව සහ ක්‍රියා බොත්තම් -->
           <div class="cart-footer">
             <div class="cart-discount-row">
-              <span class="totals-label">Discount</span>
+              <span class="totals-label">වට්ටම</span>
               <div class="discount-control">
-                <div class="seg-toggle" role="group" aria-label="Discount Type">
-                  <button type="button" class="seg-btn active" id="disc-type-rs" data-disc="rs">Rs</button>
+                <div class="seg-toggle" role="group" aria-label="වට්ටම් වර්ගය">
+                  <button type="button" class="seg-btn active" id="disc-type-rs" data-disc="rs">රු</button>
                   <button type="button" class="seg-btn" id="disc-type-pct" data-disc="pct">%</button>
                 </div>
                 <input
@@ -206,46 +196,45 @@
                   step="any"
                   value="0"
                   inputmode="decimal"
-                  aria-label="Discount amount"
+                  aria-label="වට්ටම් මුදල"
                 />
               </div>
             </div>
 
             <div class="totals-lines">
               <div class="totals-line">
-                <span>Subtotal</span>
-                <span id="sum-subtotal" class="mono">Rs. 0</span>
+                <span>උප එකතුව</span>
+                <span id="sum-subtotal" class="mono">රු. 0</span>
               </div>
               <div class="totals-line savings hidden" id="row-combo-savings">
-                <span>Combo Savings</span>
-                <span id="sum-combo-savings" class="mono">- Rs. 0</span>
+                <span>කොම්බෝ ඉතිරිය</span>
+                <span id="sum-combo-savings" class="mono">- රු. 0</span>
               </div>
               <div class="totals-line discount hidden" id="row-discount">
-                <span>Discount</span>
-                <span id="sum-discount" class="mono">- Rs. 0</span>
+                <span>වට්ටම</span>
+                <span id="sum-discount" class="mono">- රු. 0</span>
               </div>
               <div class="totals-line hidden" id="row-delivery-fee">
-                <span>Delivery Fee</span>
-                <span id="sum-delivery-fee" class="mono">Rs. 0</span>
+                <span>ඩෙලිවරි ගාස්තුව</span>
+                <span id="sum-delivery-fee" class="mono">රු. 0</span>
               </div>
               <div class="totals-line grand-total">
-                <span>Total (LKR)</span>
-                <span id="sum-grand-total" class="mono">Rs. 0</span>
+                <span>මුළු එකතුව (LKR)</span>
+                <span id="sum-grand-total" class="mono">රු. 0</span>
               </div>
             </div>
 
-            <!-- Action Buttons -->
             <div class="cart-actions">
-              <button class="btn btn-secondary" id="btn-hold-order" type="button" title="Hold / Park Order for Table">
+              <button class="btn btn-secondary" id="btn-hold-order" type="button" title="මේස ඇණවුම තබාගන්න">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-                <span>Hold</span>
+                <span>තබන්න</span>
               </button>
-              <button class="btn btn-kot" id="btn-quick-kot" type="button" title="Print Kitchen Order Ticket (F8)">
+              <button class="btn btn-kot" id="btn-quick-kot" type="button" title="කුස්සියේ ටිකට් පත (F8)">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
                 <span>KOT</span>
               </button>
-              <button class="btn btn-primary btn-pay" id="btn-open-checkout" type="button" title="Complete Payment & Print Bill (F9)">
-                <span>Pay &amp; Bill</span>
+              <button class="btn btn-primary btn-pay" id="btn-open-checkout" type="button" title="ගෙවීම් සහ බිල්පත (F9)">
+                <span>ගෙවීම් &amp; බිල්</span>
                 <span class="pay-arrow">&rarr;</span>
               </button>
             </div>
@@ -253,71 +242,81 @@
         </aside>
       </div>
 
-      <!-- Mobile Cart Backdrop & Sticky Bottom Bar -->
+      <!-- ජංගම දුරකථන Cart තීරුව -->
       <div class="cart-backdrop hidden" id="cart-backdrop"></div>
       <button class="mobile-cart-bar" id="mobile-cart-bar" type="button">
         <span class="mcb-left">
           <span class="mcb-count" id="mcb-count">0</span>
-          <span class="mcb-label">View Order</span>
+          <span class="mcb-label">ඇණවුම බලන්න</span>
         </span>
-        <span class="mcb-total mono" id="mcb-total">Rs. 0</span>
+        <span class="mcb-total mono" id="mcb-total">රු. 0</span>
       </button>
     </main>
 
     <!-- =======================================================
-         VIEW 2: DAILY SUMMARY & SALES HISTORY
+         VIEW 2: දෛනික සාරාංශය සහ විකුණුම් වාර්තා
     ======================================================== -->
     <main id="view-reports" class="view">
       <div class="page-container">
         <div class="page-header">
           <div>
-            <h2 class="page-title">Daily Summary &amp; Sales History</h2>
-            <p class="page-desc">Track revenue, order types, payment split, sync status, and reprint past Bills or KOTs.</p>
+            <h2 class="page-title">දෛනික සාරාංශය සහ විකුණුම් වාර්තා</h2>
+            <p class="page-desc">ආදායම, කාණ්ඩය අනුව විකුණුනු ආහාර ප්‍රමාණය, ගෙවීම් ක්‍රම සහ පැරණි බිල්පත් මෙතැනින් බලන්න.</p>
           </div>
           <div class="page-header-actions">
-            <input type="date" id="report-date-filter" class="input-field input-sm" aria-label="Filter by date" />
-            <button class="btn btn-secondary btn-sm" id="btn-report-today" type="button">Today</button>
-            <button class="btn btn-secondary btn-sm" id="btn-report-all-dates" type="button">All Dates</button>
-            <button class="btn btn-secondary btn-sm" id="btn-export-csv" type="button">Export CSV</button>
+            <input type="date" id="report-date-filter" class="input-field input-sm" aria-label="දිනය අනුව පෙරන්න" />
+            <button class="btn btn-secondary btn-sm" id="btn-report-today" type="button">අද</button>
+            <button class="btn btn-secondary btn-sm" id="btn-report-all-dates" type="button">සියලු දින</button>
+            <button class="btn btn-secondary btn-sm" id="btn-refresh-cloud-sales" type="button">Sheet Refresh</button>
+            <button class="btn btn-secondary btn-sm" id="btn-export-items-csv" type="button">ආහාර CSV</button>
+            <button class="btn btn-secondary btn-sm" id="btn-export-csv" type="button">බිල් CSV</button>
             <button class="btn btn-primary btn-sm" id="btn-sync-from-reports" type="button">
-              Sync Offline (<span id="report-pending-count">0</span>)
+              Sync කරන්න (<span id="report-pending-count">0</span>)
             </button>
           </div>
         </div>
 
-        <!-- KPI Cards -->
-        <div class="kpi-grid" id="report-kpis">
-          <!-- Rendered by app.js -->
-        </div>
+        <!-- KPI සාරාංශය -->
+        <div class="kpi-grid" id="report-kpis"></div>
 
-        <!-- Breakdown by Order Type -->
-        <div class="breakdown-grid" id="report-breakdown">
-          <!-- Rendered by app.js -->
-        </div>
+        <!-- ඇණවුම් වර්ගය අනුව බෙදීම -->
+        <div class="breakdown-grid" id="report-breakdown"></div>
 
-        <!-- Search & Filter Toolbar -->
+        <!-- කාණ්ඩය අනුව විකුණුනු ආහාර ප්‍රමාණය (SOLD ITEMS BY CATEGORY) -->
+        <section class="card sold-category-section">
+          <div class="card-title-row">
+            <div>
+              <h3 class="card-title">කාණ්ඩය අනුව විකුණුනු ආහාර ප්‍රමාණය</h3>
+              <p class="card-helper" style="margin:3px 0 0;">තෝරාගත් දිනයට අදාළව සෑම කාණ්ඩයකින්ම සහ එක් එක් ආහාරයෙන් කොපමණ විකිණී ඇත්දැයි මෙහි පෙන්වයි.</p>
+            </div>
+            <span class="pill pill-accent" id="sold-total-units-badge">0 ක් විකිණී ඇත</span>
+          </div>
+          <div class="sold-cat-grid" id="sold-category-breakdown"></div>
+        </section>
+
+        <!-- විකුණුම් ඉතිහාස වගුව -->
         <div class="card table-card">
           <div class="table-toolbar">
             <div class="search-wrap compact">
               <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-              <input type="search" id="sales-search" class="search-input" placeholder="Search order #, token, table, customer, item..." />
+              <input type="search" id="sales-search" class="search-input" placeholder="බිල් අංකය, ටෝකන්, මේසය, නම, ආහාර සොයන්න..." />
             </div>
             <div class="filter-group">
               <select id="sales-filter-mode" class="select-field">
-                <option value="all">All Order Types</option>
-                <option value="dine-in">Dine-In</option>
-                <option value="takeaway">Takeaway</option>
-                <option value="delivery">Delivery</option>
+                <option value="all">සියලු ඇණවුම් වර්ග</option>
+                <option value="dine-in">මෙහි ආහාර</option>
+                <option value="takeaway">ගෙන යාම</option>
+                <option value="delivery">ඩෙලිවරි</option>
               </select>
               <select id="sales-filter-payment" class="select-field">
-                <option value="all">All Payments</option>
-                <option value="cash">Cash</option>
-                <option value="card">Card</option>
+                <option value="all">සියලු ගෙවීම්</option>
+                <option value="cash">මුදල්</option>
+                <option value="card">කාඩ්පත්</option>
               </select>
               <select id="sales-filter-sync" class="select-field">
-                <option value="all">All Sync Status</option>
-                <option value="synced">Synced</option>
-                <option value="pending">Pending</option>
+                <option value="all">සියලු Sync තත්ව</option>
+                <option value="synced">Save වූ</option>
+                <option value="pending">බලාපොරොත්තු</option>
               </select>
             </div>
           </div>
@@ -326,43 +325,41 @@
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>Order / Token</th>
-                  <th>Time</th>
-                  <th>Type / Target</th>
-                  <th>Items</th>
-                  <th>Payment</th>
-                  <th class="num">Total (LKR)</th>
-                  <th>Sync</th>
-                  <th class="actions-col">Actions</th>
+                  <th>බිල් / ටෝකන්</th>
+                  <th>වේලාව</th>
+                  <th>වර්ගය / ස්ථානය</th>
+                  <th>ආහාර</th>
+                  <th>ගෙවීම</th>
+                  <th class="num">මුළු මුදල (රු)</th>
+                  <th>තත්වය</th>
+                  <th class="actions-col">ක්‍රියා</th>
                 </tr>
               </thead>
-              <tbody id="sales-table-body">
-                <!-- Rendered by app.js -->
-              </tbody>
+              <tbody id="sales-table-body"></tbody>
             </table>
           </div>
           <div id="sales-empty-state" class="empty-state hidden">
-            <p>No orders match your current filter.</p>
+            <p>මෙම පෙරහනට ගැලපෙන විකුණුම් වාර්තා නොමැත.</p>
           </div>
         </div>
       </div>
     </main>
 
     <!-- =======================================================
-         VIEW 3: MENU MANAGER
+         VIEW 3: මෙනු කළමනාකරු (MENU MANAGER)
     ======================================================== -->
     <main id="view-menu" class="view">
       <div class="page-container">
         <div class="page-header">
           <div>
-            <h2 class="page-title">Menu Manager</h2>
-            <p class="page-desc">Update LKR prices, Sinhala &amp; English names, sizes, and item availability.</p>
+            <h2 class="page-title">මෙනු සහ මිල කළමනාකරණය</h2>
+            <p class="page-desc">මිල ගණන්, සිංහල/ඉංග්‍රීසි නම්, ප්‍රමාණයන් සහ තොග තත්වය වෙනස් කරන්න. වෙනස්කම් ස්වයංක්‍රීයව Google Sheet එකට save වේ.</p>
           </div>
           <div class="page-header-actions">
-            <button class="btn btn-secondary btn-sm" id="btn-pull-menu-sheet" type="button">Pull from Sheet</button>
-            <button class="btn btn-secondary btn-sm" id="btn-push-menu-sheet" type="button">Push to Sheet</button>
-            <button class="btn btn-secondary btn-sm" id="btn-reset-menu" type="button">Reset Default Menu</button>
-            <button class="btn btn-primary btn-sm" id="btn-add-menu-item" type="button">+ Add Item</button>
+            <button class="btn btn-secondary btn-sm" id="btn-pull-menu-sheet" type="button">Sheet එකෙන් ගන්න</button>
+            <button class="btn btn-secondary btn-sm" id="btn-push-menu-sheet" type="button">Sheet එකට යවන්න</button>
+            <button class="btn btn-secondary btn-sm" id="btn-reset-menu" type="button">මුල් මෙනුව</button>
+            <button class="btn btn-primary btn-sm" id="btn-add-menu-item" type="button">+ අලුත් ආහාරයක්</button>
           </div>
         </div>
 
@@ -370,10 +367,10 @@
           <div class="table-toolbar">
             <div class="search-wrap compact">
               <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-              <input type="search" id="mgr-search" class="search-input" placeholder="Search English or Sinhala name..." />
+              <input type="search" id="mgr-search" class="search-input" placeholder="සිංහල හෝ ඉංග්‍රීසි නමින් සොයන්න..." />
             </div>
             <select id="mgr-category-filter" class="select-field">
-              <option value="all">All Categories</option>
+              <option value="all">සියලු කාණ්ඩ</option>
             </select>
           </div>
 
@@ -381,17 +378,15 @@
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>English Name</th>
-                  <th>Sinhala Name (KOT)</th>
-                  <th>Category</th>
-                  <th>Sizes &amp; Prices (LKR)</th>
-                  <th>Status</th>
-                  <th class="actions-col">Actions</th>
+                  <th>සිංහල නම</th>
+                  <th>English නම</th>
+                  <th>කාණ්ඩය</th>
+                  <th>ප්‍රමාණයන් සහ මිල (රු)</th>
+                  <th>තත්වය</th>
+                  <th class="actions-col">ක්‍රියා</th>
                 </tr>
               </thead>
-              <tbody id="mgr-table-body">
-                <!-- Rendered by app.js -->
-              </tbody>
+              <tbody id="mgr-table-body"></tbody>
             </table>
           </div>
         </div>
@@ -399,106 +394,29 @@
     </main>
 
     <!-- =======================================================
-         VIEW 4: SETTINGS & GOOGLE SHEETS SYNC
+         VIEW 4: සැකසුම් සහ GOOGLE SHEETS DATABASE
     ======================================================== -->
     <main id="view-settings" class="view">
       <div class="page-container">
         <div class="page-header">
           <div>
-            <h2 class="page-title">Settings &amp; Integrations</h2>
-            <p class="page-desc">Configure restaurant details, thermal printer preferences, and Google Sheets cloud backup.</p>
+            <h2 class="page-title">සැකසුම් සහ Google Sheet දත්ත ගබඩාව</h2>
+            <p class="page-desc">අවන්හලේ විස්තර, ප්‍රින්ටර් සැකසුම් සහ සියලුම දුරකථන/පරිගණක අතර දත්ත බෙදාගන්නා Google Sheet සම්බන්ධතාවය සකසන්න.</p>
           </div>
           <div class="page-header-actions">
-            <button class="btn btn-primary btn-sm" id="btn-save-settings" type="button">Save Settings</button>
+            <button class="btn btn-primary btn-sm" id="btn-save-settings" type="button">සැකසුම් Save කරන්න</button>
           </div>
         </div>
 
         <div class="settings-grid">
-          <!-- Business Profile -->
-          <section class="card settings-card">
-            <h3 class="card-title">Business Profile &amp; Receipt Details</h3>
-            <div class="form-grid">
-              <div class="field full">
-                <label for="set-biz-name">Restaurant Name</label>
-                <input type="text" id="set-biz-name" class="input-field" />
-              </div>
-              <div class="field full">
-                <label for="set-biz-address">Address</label>
-                <input type="text" id="set-biz-address" class="input-field" />
-              </div>
-              <div class="field">
-                <label for="set-biz-phone">Phone / WhatsApp</label>
-                <input type="text" id="set-biz-phone" class="input-field" />
-              </div>
-              <div class="field">
-                <label for="set-biz-email">Email</label>
-                <input type="email" id="set-biz-email" class="input-field" />
-              </div>
-              <div class="field">
-                <label for="set-biz-hours">Opening Hours</label>
-                <input type="text" id="set-biz-hours" class="input-field" />
-              </div>
-              <div class="field">
-                <label for="set-next-token">Next Takeaway Token #</label>
-                <input type="number" id="set-next-token" class="input-field" min="1" step="1" />
-              </div>
-              <div class="field full">
-                <label for="set-biz-footer">Receipt Thank You Footer</label>
-                <input type="text" id="set-biz-footer" class="input-field" />
-              </div>
-            </div>
-          </section>
-
-          <!-- Printer & KOT -->
-          <section class="card settings-card">
-            <h3 class="card-title">Thermal Printing &amp; KOT</h3>
-            <div class="form-grid">
-              <div class="field">
-                <label for="set-paper-width">Thermal Paper Width</label>
-                <select id="set-paper-width" class="select-field full-w">
-                  <option value="80mm">80mm Standard Thermal</option>
-                  <option value="58mm">58mm Compact Thermal</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="set-kot-lang">Default KOT Language</label>
-                <select id="set-kot-lang" class="select-field full-w">
-                  <option value="both">Both (English + සිංහල)</option>
-                  <option value="si">Sinhala Only (සිංහල)</option>
-                  <option value="en">English Only</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="set-table-count">Number of Dine-In Tables</label>
-                <input type="number" id="set-table-count" class="input-field" min="1" max="50" />
-              </div>
-              <div class="field">
-                <label for="set-default-delivery-fee">Default Delivery Fee (LKR)</label>
-                <input type="number" id="set-default-delivery-fee" class="input-field" min="0" step="10" />
-              </div>
-              <div class="field full toggle-row">
-                <label class="switch-label">
-                  <input type="checkbox" id="set-auto-print" />
-                  <span>Open Bill print preview automatically after payment</span>
-                </label>
-              </div>
-              <div class="field full toggle-row">
-                <label class="switch-label">
-                  <input type="checkbox" id="set-sound-fx" />
-                  <span>Subtle tap sound feedback on add-to-cart</span>
-                </label>
-              </div>
-            </div>
-          </section>
-
-          <!-- Google Sheets Integration -->
+          <!-- Google Sheets Cloud Database (Placed FIRST for easy setup!) -->
           <section class="card settings-card span-2">
             <div class="card-title-row">
-              <h3 class="card-title">Google Sheets Cloud Database (Apps Script)</h3>
-              <span class="sync-pill" id="settings-sync-pill">Not Configured</span>
+              <h3 class="card-title">Google Sheet දත්ත ගබඩාව (සෑම උපාංගයකින්ම දත්ත පෙනෙන ලෙස)</h3>
+              <span class="sync-pill" id="settings-sync-pill">සම්බන්ධ නැත</span>
             </div>
             <p class="card-helper">
-              Paste your deployed <code>google-apps-script.gs</code> Web App URL below. New completed orders sync automatically. If the internet drops, orders queue safely in <code>localStorage</code>.
+              <code>google-apps-script.gs</code> Deploy කරලා ලැබුණු Web App URL (<code>/exec</code>) එක මෙතන දාන්න. මෙනුව, මිල ගණන්, සැකසුම් සහ <strong>සියලුම විකුණුම්</strong> Sheet එකේ Save වෙලා, <strong>කොතැනින් වෙබ් අඩවිය open කළත්</strong> ඒවා ස්වයංක්‍රීයව පෙන්වයි!
             </p>
             <div class="form-grid">
               <div class="field full">
@@ -511,45 +429,124 @@
                 />
               </div>
               <div class="field">
-                <label for="set-sheet-secret">Optional API Passkey (matches SCRIPT_SECRET)</label>
-                <input type="text" id="set-sheet-secret" class="input-field mono-input" placeholder="Leave blank if not set" />
+                <label for="set-sheet-secret">රහස් මුරපදය / Passkey (අත්‍යවශ්‍ය නැත)</label>
+                <input type="text" id="set-sheet-secret" class="input-field mono-input" placeholder="හිස්ව තැබිය හැක" />
               </div>
               <div class="field">
-                <label>Last Successful Sync</label>
-                <div class="static-readout" id="settings-last-sync">Never</div>
+                <label>අවසන් වරට Sync වූ වේලාව</label>
+                <div class="static-readout" id="settings-last-sync">තවම නැත</div>
               </div>
             </div>
             <div class="btn-row">
-              <button class="btn btn-secondary btn-sm" id="btn-test-sheet" type="button">Test Connection</button>
+              <button class="btn btn-secondary btn-sm" id="btn-test-sheet" type="button">සම්බන්ධතාවය පරීක්ෂා කරන්න</button>
               <button class="btn btn-primary btn-sm" id="btn-sync-offline" type="button">
-                Sync Offline Orders (<span id="settings-pending-count">0</span>)
+                Offline දත්ත Sync (<span id="settings-pending-count">0</span>)
               </button>
-              <button class="btn btn-secondary btn-sm" id="btn-settings-pull-menu" type="button">Pull Menu from Sheet</button>
-              <button class="btn btn-secondary btn-sm" id="btn-settings-push-menu" type="button">Push Menu to Sheet</button>
+              <button class="btn btn-secondary btn-sm" id="btn-settings-pull-all" type="button">Sheet එකෙන් සියල්ල ගන්න</button>
+              <button class="btn btn-secondary btn-sm" id="btn-settings-push-menu" type="button">මෙනුව Sheet එකට යවන්න</button>
+              <button class="btn btn-secondary btn-sm" id="btn-copy-share-link" type="button">වෙනත් දුරකථන Link එක Copy කරන්න</button>
             </div>
             <div id="sheet-test-output" class="inline-feedback hidden"></div>
           </section>
 
-          <!-- Data Backup & Install Guide -->
+          <!-- අවන්හලේ විස්තර -->
           <section class="card settings-card">
-            <h3 class="card-title">Backup &amp; Local Data</h3>
-            <p class="card-helper">Everything runs offline using browser storage. Export a JSON backup anytime.</p>
-            <div class="btn-row wrap">
-              <button class="btn btn-secondary btn-sm" id="btn-export-backup" type="button">Export JSON Backup</button>
-              <label class="btn btn-secondary btn-sm file-btn">
-                Import JSON Backup
-                <input type="file" id="input-import-backup" accept=".json,application/json" hidden />
-              </label>
-              <button class="btn btn-danger-outline btn-sm" id="btn-clear-orders" type="button">Clear Sales History</button>
+            <h3 class="card-title">අවන්හලේ විස්තර සහ බිල්පත් ශීර්ෂය</h3>
+            <div class="form-grid">
+              <div class="field full">
+                <label for="set-biz-name">අවන්හලේ නම</label>
+                <input type="text" id="set-biz-name" class="input-field" />
+              </div>
+              <div class="field full">
+                <label for="set-biz-address">ලිපිනය</label>
+                <input type="text" id="set-biz-address" class="input-field" />
+              </div>
+              <div class="field">
+                <label for="set-biz-phone">දුරකථන / WhatsApp</label>
+                <input type="text" id="set-biz-phone" class="input-field" />
+              </div>
+              <div class="field">
+                <label for="set-biz-email">ඊමේල්</label>
+                <input type="email" id="set-biz-email" class="input-field" />
+              </div>
+              <div class="field">
+                <label for="set-biz-hours">විවෘත වේලාවන්</label>
+                <input type="text" id="set-biz-hours" class="input-field" />
+              </div>
+              <div class="field">
+                <label for="set-next-token">ඊළඟ ටෝකන් අංකය #</label>
+                <input type="number" id="set-next-token" class="input-field" min="1" step="1" />
+              </div>
+              <div class="field full">
+                <label for="set-biz-footer">බිල්පතේ ස්තුති පණිවිඩය</label>
+                <input type="text" id="set-biz-footer" class="input-field" />
+              </div>
             </div>
           </section>
 
+          <!-- ප්‍රින්ටර් සහ KOT -->
           <section class="card settings-card">
-            <h3 class="card-title">Install as App (PWA)</h3>
+            <h3 class="card-title">තර්මල් ප්‍රින්ටර් සහ KOT සැකසුම්</h3>
+            <div class="form-grid">
+              <div class="field">
+                <label for="set-paper-width">කඩදාසි පළල</label>
+                <select id="set-paper-width" class="select-field full-w">
+                  <option value="80mm">80mm සාමාන්‍ය තර්මල්</option>
+                  <option value="58mm">58mm කුඩා තර්මල්</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="set-kot-lang">KOT භාෂාව</label>
+                <select id="set-kot-lang" class="select-field full-w">
+                  <option value="si">සිංහල පමණක්</option>
+                  <option value="both">දෙකම (සිංහල + English)</option>
+                  <option value="en">English පමණක්</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="set-table-count">මේස ගණන</label>
+                <input type="number" id="set-table-count" class="input-field" min="1" max="50" />
+              </div>
+              <div class="field">
+                <label for="set-default-delivery-fee">සාමාන්‍ය ඩෙලිවරි ගාස්තුව (රු)</label>
+                <input type="number" id="set-default-delivery-fee" class="input-field" min="0" step="10" />
+              </div>
+              <div class="field full toggle-row">
+                <label class="switch-label">
+                  <input type="checkbox" id="set-auto-print" />
+                  <span>ගෙවීමෙන් පසු බිල්පත ස්වයංක්‍රීයව පෙන්වන්න</span>
+                </label>
+              </div>
+              <div class="field full toggle-row">
+                <label class="switch-label">
+                  <input type="checkbox" id="set-sound-fx" />
+                  <span>ආහාර එකතු කරන විට ශබ්දය (Tap Sound)</span>
+                </label>
+              </div>
+            </div>
+          </section>
+
+          <!-- Backup & Local Data -->
+          <section class="card settings-card">
+            <h3 class="card-title">Backup සහ දත්ත කළමනාකරණය</h3>
+            <p class="card-helper">ඕනෑම වේලාවක JSON Backup එකක් ලෙස දත්ත සුරකින්න හෝ නැවත ලබාගන්න.</p>
+            <div class="btn-row wrap">
+              <button class="btn btn-secondary btn-sm" id="btn-export-backup" type="button">JSON Backup ගන්න</button>
+              <label class="btn btn-secondary btn-sm file-btn">
+                Backup Upload කරන්න
+                <input type="file" id="input-import-backup" accept=".json,application/json" hidden />
+              </label>
+              <button class="btn btn-danger-outline btn-sm" id="btn-clear-orders" type="button">විකුණුම් ඉතිහාසය මකන්න</button>
+            </div>
+          </section>
+
+          <!-- PWA Install Guide -->
+          <section class="card settings-card">
+            <h3 class="card-title">දුරකථනයට / පරිගණකයට ඇප් එක ස්ථාපනය</h3>
             <ul class="install-list">
-              <li><strong>iPhone / iPad (Safari):</strong> Tap the <em>Share</em> icon &rarr; <em>Add to Home Screen</em> &rarr; <em>Add</em>.</li>
-              <li><strong>Windows / Mac (Chrome or Edge):</strong> Click the <em>Install Kasuki POS</em> icon in the address bar (or the top-bar Install button).</li>
-              <li><strong>Keyboard Shortcuts:</strong> <code>/</code> Search &middot; <code>F2</code> Dine-In &middot; <code>F3</code> Takeaway &middot; <code>F4</code> Delivery &middot; <code>F8</code> KOT &middot; <code>F9</code> Pay.</li>
+              <li><strong>iPhone / iPad (Safari):</strong> <em>Share</em> බොත්තම ඔබා → <em>Add to Home Screen</em> → <em>Add</em>.</li>
+              <li><strong>Windows / Mac (Chrome / Edge):</strong> ලිපින තීරුවේ <em>Install Kasuki POS</em> හෝ ඉහළ තීරුවේ <em>Install</em> බොත්තම ඔබන්න.</li>
+              <li><strong>කෙටි යතුරු (PC):</strong> <code>/</code> සොයන්න · <code>F2</code> මෙහි ආහාර · <code>F3</code> ගෙන යාම · <code>F4</code> ඩෙලිවරි · <code>F8</code> KOT · <code>F9</code> ගෙවීම්.</li>
             </ul>
           </section>
         </div>
@@ -561,47 +558,45 @@
        MODALS
   ========================================================== -->
 
-  <!-- Modal: Table Selector (Dine-In) -->
+  <!-- මේසය තෝරන්න -->
   <div class="modal-backdrop hidden" id="modal-tables" role="dialog" aria-modal="true" aria-labelledby="modal-tables-title">
     <div class="modal-card modal-md">
       <div class="modal-header">
-        <h3 id="modal-tables-title">Select Dine-In Table</h3>
-        <button class="modal-close" data-close="modal-tables" type="button" aria-label="Close">&times;</button>
+        <h3 id="modal-tables-title">මේසය තෝරන්න</h3>
+        <button class="modal-close" data-close="modal-tables" type="button" aria-label="වසන්න">&times;</button>
       </div>
       <div class="modal-body">
-        <p class="modal-sub">Amber tables currently have an open/held order. Tap any table to select it.</p>
-        <div class="table-grid" id="table-selector-grid">
-          <!-- Rendered by app.js -->
-        </div>
+        <p class="modal-sub">තැඹිලි පැහැති මේසවල දැනට විවෘත ඇණවුම් පවතී. ඕනෑම මේසයක් මත තට්ටු කරන්න.</p>
+        <div class="table-grid" id="table-selector-grid"></div>
       </div>
     </div>
   </div>
 
-  <!-- Modal: Delivery Details -->
+  <!-- ඩෙලිවරි විස්තර -->
   <div class="modal-backdrop hidden" id="modal-delivery" role="dialog" aria-modal="true" aria-labelledby="modal-delivery-title">
     <div class="modal-card modal-sm">
       <div class="modal-header">
-        <h3 id="modal-delivery-title">Delivery Details</h3>
-        <button class="modal-close" data-close="modal-delivery" type="button" aria-label="Close">&times;</button>
+        <h3 id="modal-delivery-title">ඩෙලිවරි විස්තර</h3>
+        <button class="modal-close" data-close="modal-delivery" type="button" aria-label="වසන්න">&times;</button>
       </div>
       <form id="form-delivery" class="modal-body">
         <div class="field">
-          <label for="del-name">Customer Name</label>
-          <input type="text" id="del-name" class="input-field" placeholder="e.g. Kamal Perera" required />
+          <label for="del-name">පාරිභෝගිකයාගේ නම</label>
+          <input type="text" id="del-name" class="input-field" placeholder="උදා: කමල් පෙරේරා" required />
         </div>
         <div class="field">
-          <label for="del-phone">Phone / WhatsApp Number</label>
+          <label for="del-phone">දුරකථන / WhatsApp අංකය</label>
           <input type="tel" id="del-phone" class="input-field" placeholder="077 XXX XXXX" required />
         </div>
         <div class="field">
-          <label for="del-address">Delivery Address</label>
-          <textarea id="del-address" class="input-field textarea" rows="2" placeholder="Street / Landmark, Ingiriya" required></textarea>
+          <label for="del-address">ඩෙලිවරි ලිපිනය</label>
+          <textarea id="del-address" class="input-field textarea" rows="2" placeholder="පාර / ස්ථානය, ඉංගිරිය" required></textarea>
         </div>
         <div class="field">
-          <label for="del-fee">Delivery Fee (LKR)</label>
+          <label for="del-fee">ඩෙලිවරි ගාස්තුව (රුපියල්)</label>
           <input type="number" id="del-fee" class="input-field" min="0" step="10" value="0" inputmode="decimal" />
           <div class="quick-chips" id="quick-delivery-fees">
-            <button type="button" class="chip-btn" data-fee="0">Free (Rs. 0)</button>
+            <button type="button" class="chip-btn" data-fee="0">නොමිලේ (රු. 0)</button>
             <button type="button" class="chip-btn" data-fee="150">150</button>
             <button type="button" class="chip-btn" data-fee="200">200</button>
             <button type="button" class="chip-btn" data-fee="300">300</button>
@@ -609,80 +604,79 @@
           </div>
         </div>
         <div class="modal-footer-btns">
-          <button type="button" class="btn btn-secondary" data-close="modal-delivery">Cancel</button>
-          <button type="submit" class="btn btn-primary">Save Delivery Info</button>
+          <button type="button" class="btn btn-secondary" data-close="modal-delivery">අවලංගුයි</button>
+          <button type="submit" class="btn btn-primary">විස්තර Save කරන්න</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Modal: Special Cooking Note -->
+  <!-- කුස්සියට විශේෂ සටහන් -->
   <div class="modal-backdrop hidden" id="modal-note" role="dialog" aria-modal="true" aria-labelledby="modal-note-title">
     <div class="modal-card modal-sm">
       <div class="modal-header">
-        <h3 id="modal-note-title">Special Cooking Note</h3>
-        <button class="modal-close" data-close="modal-note" type="button" aria-label="Close">&times;</button>
+        <h3 id="modal-note-title">කුස්සියට විශේෂ සටහන</h3>
+        <button class="modal-close" data-close="modal-note" type="button" aria-label="වසන්න">&times;</button>
       </div>
       <div class="modal-body">
         <p class="modal-sub" id="note-item-name"></p>
         <div class="quick-chips" id="note-quick-chips">
-          <button type="button" class="chip-btn" data-note="Less Spicy">Less Spicy</button>
-          <button type="button" class="chip-btn" data-note="No Spicy">No Spicy</button>
-          <button type="button" class="chip-btn" data-note="Extra Spicy">Extra Spicy</button>
-          <button type="button" class="chip-btn" data-note="No Egg">No Egg</button>
-          <button type="button" class="chip-btn" data-note="No Onion">No Onion</button>
-          <button type="button" class="chip-btn" data-note="Gravy Separate">Gravy Separate</button>
-          <button type="button" class="chip-btn" data-note="Less Oil">Less Oil</button>
-          <button type="button" class="chip-btn" data-note="Extra Cheese">Extra Cheese</button>
-          <button type="button" class="chip-btn" data-note="Takeaway Pack">Takeaway Pack</button>
+          <button type="button" class="chip-btn" data-note="සැර අඩුවෙන්">සැර අඩුවෙන්</button>
+          <button type="button" class="chip-btn" data-note="සැර නැතුව">සැර නැතුව</button>
+          <button type="button" class="chip-btn" data-note="සැර වැඩියෙන්">සැර වැඩියෙන්</button>
+          <button type="button" class="chip-btn" data-note="බිත්තර නැතුව">බිත්තර නැතුව</button>
+          <button type="button" class="chip-btn" data-note="ලූණු නැතුව">ලූණු නැතුව</button>
+          <button type="button" class="chip-btn" data-note="හොදි වෙනම">හොදි වෙනම</button>
+          <button type="button" class="chip-btn" data-note="තෙල් අඩුවෙන්">තෙල් අඩුවෙන්</button>
+          <button type="button" class="chip-btn" data-note="චීස් වැඩියෙන්">චීස් වැඩියෙන්</button>
+          <button type="button" class="chip-btn" data-note="පාර්සල් කරන්න">පාර්සල් කරන්න</button>
         </div>
         <div class="field" style="margin-top:12px;">
-          <label for="note-custom-input">Custom Kitchen Instruction</label>
-          <input type="text" id="note-custom-input" class="input-field" placeholder="e.g. Less spicy, cut into small pieces" />
+          <label for="note-custom-input">වෙනත් උපදෙසක්</label>
+          <input type="text" id="note-custom-input" class="input-field" placeholder="උදා: සැර අඩුවෙන්, කුඩා කැබලිවලට" />
         </div>
         <div class="modal-footer-btns">
-          <button type="button" class="btn btn-secondary" id="btn-clear-note">Clear Note</button>
-          <button type="button" class="btn btn-primary" id="btn-save-note">Save Note</button>
+          <button type="button" class="btn btn-secondary" id="btn-clear-note">මකන්න</button>
+          <button type="button" class="btn btn-primary" id="btn-save-note">සටහන Save</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Modal: Checkout & Payment -->
+  <!-- ගෙවීම් සහ බිල්පත -->
   <div class="modal-backdrop hidden" id="modal-checkout" role="dialog" aria-modal="true" aria-labelledby="modal-checkout-title">
     <div class="modal-card modal-md">
       <div class="modal-header">
         <div>
-          <h3 id="modal-checkout-title">Complete Payment</h3>
-          <span class="modal-sub" id="chk-order-badge">Dine-In · Table 1</span>
+          <h3 id="modal-checkout-title">ගෙවීම් සම්පූර්ණ කරන්න</h3>
+          <span class="modal-sub" id="chk-order-badge">මෙහි ආහාර · මේසය 1</span>
         </div>
-        <button class="modal-close" data-close="modal-checkout" type="button" aria-label="Close">&times;</button>
+        <button class="modal-close" data-close="modal-checkout" type="button" aria-label="වසන්න">&times;</button>
       </div>
       <div class="modal-body">
         <div class="checkout-total-banner">
-          <span>Amount Due</span>
-          <strong class="mono" id="chk-grand-total">Rs. 0</strong>
+          <span>ගෙවිය යුතු මුදල</span>
+          <strong class="mono" id="chk-grand-total">රු. 0</strong>
         </div>
 
         <div class="payment-method-row">
           <button type="button" class="pay-method-btn active" id="pay-method-cash" data-method="cash">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>
-            <span>Cash</span>
+            <span>මුදල් (Cash)</span>
           </button>
           <button type="button" class="pay-method-btn" id="pay-method-card" data-method="card">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-            <span>Card</span>
+            <span>කාඩ්පත් (Card)</span>
           </button>
         </div>
 
-        <!-- Cash Tender Section -->
         <div id="cash-tender-section" class="cash-section">
           <div class="field">
-            <label for="chk-cash-received">Cash Received (LKR)</label>
+            <label for="chk-cash-received">ලැබුණු මුදල (රුපියල්)</label>
             <input type="number" id="chk-cash-received" class="input-field input-lg mono-input" min="0" step="1" inputmode="decimal" />
           </div>
           <div class="tender-quick-grid">
-            <button type="button" class="tender-btn" data-tender="exact">Exact</button>
+            <button type="button" class="tender-btn" data-tender="exact">ගාණට</button>
             <button type="button" class="tender-btn" data-tender="500">500</button>
             <button type="button" class="tender-btn" data-tender="1000">1,000</button>
             <button type="button" class="tender-btn" data-tender="2000">2,000</button>
@@ -690,157 +684,149 @@
             <button type="button" class="tender-btn" data-tender="10000">10,000</button>
           </div>
           <div class="change-banner" id="chk-change-banner">
-            <span id="chk-change-label">Balance / Change</span>
-            <strong class="mono" id="chk-change-value">Rs. 0</strong>
+            <span id="chk-change-label">ඉතිරි මුදල</span>
+            <strong class="mono" id="chk-change-value">රු. 0</strong>
           </div>
         </div>
 
-        <!-- Card Section -->
         <div id="card-section" class="card-note-box hidden">
-          Exact amount <strong class="mono" id="chk-card-amount">Rs. 0</strong> will be recorded as <strong>Card Payment</strong>.
+          <strong class="mono" id="chk-card-amount">රු. 0</strong> ක මුදල <strong>කාඩ්පත් ගෙවීමක් (Card)</strong> ලෙස සටහන් වේ.
         </div>
 
-        <!-- KOT Language Quick Option -->
         <div class="kot-lang-bar">
-          <span>KOT Language:</span>
+          <span>KOT භාෂාව:</span>
           <div class="seg-toggle" id="chk-kot-lang-group">
-            <button type="button" class="seg-btn" data-kot-lang="en">EN</button>
             <button type="button" class="seg-btn" data-kot-lang="si">සිංහල</button>
-            <button type="button" class="seg-btn" data-kot-lang="both">Both</button>
+            <button type="button" class="seg-btn" data-kot-lang="both">දෙකම</button>
+            <button type="button" class="seg-btn" data-kot-lang="en">EN</button>
           </div>
         </div>
 
         <div class="checkout-actions">
-          <button type="button" class="btn btn-secondary" id="btn-complete-only">Save Only</button>
-          <button type="button" class="btn btn-kot" id="btn-complete-kot-bill">Save + KOT &amp; Bill</button>
-          <button type="button" class="btn btn-primary" id="btn-complete-bill">Save &amp; Print Bill</button>
+          <button type="button" class="btn btn-secondary" id="btn-complete-only">Save පමණයි</button>
+          <button type="button" class="btn btn-kot" id="btn-complete-kot-bill">Save + KOT &amp; බිල්</button>
+          <button type="button" class="btn btn-primary" id="btn-complete-bill">Save &amp; බිල් Print</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Modal: Thermal Print Preview (Bill & KOT) -->
+  <!-- තර්මල් ප්‍රින්ට් පෙරදසුන -->
   <div class="modal-backdrop hidden" id="modal-print" role="dialog" aria-modal="true" aria-labelledby="modal-print-title">
     <div class="modal-card modal-print-card">
       <div class="modal-header">
-        <h3 id="modal-print-title">Thermal Print Preview</h3>
-        <button class="modal-close" data-close="modal-print" type="button" aria-label="Close">&times;</button>
+        <h3 id="modal-print-title">බිල්පත් / KOT පෙරදසුන</h3>
+        <button class="modal-close" data-close="modal-print" type="button" aria-label="වසන්න">&times;</button>
       </div>
       <div class="print-controls-bar">
         <div class="seg-toggle" id="print-doc-toggle">
-          <button type="button" class="seg-btn active" data-doc="bill">Customer Bill</button>
-          <button type="button" class="seg-btn" data-doc="kot">KOT Ticket</button>
+          <button type="button" class="seg-btn active" data-doc="bill">බිල්පත</button>
+          <button type="button" class="seg-btn" data-doc="kot">KOT ටිකට්</button>
         </div>
         <div class="seg-toggle" id="print-width-toggle">
           <button type="button" class="seg-btn" data-width="58mm">58mm</button>
           <button type="button" class="seg-btn active" data-width="80mm">80mm</button>
         </div>
         <div class="seg-toggle hidden" id="print-kot-lang-toggle">
+          <button type="button" class="seg-btn" data-lang="si">සිංහල</button>
+          <button type="button" class="seg-btn active" data-lang="both">දෙකම</button>
           <button type="button" class="seg-btn" data-lang="en">EN</button>
-          <button type="button" class="seg-btn" data-lang="si">සිං</button>
-          <button type="button" class="seg-btn active" data-lang="both">Both</button>
         </div>
       </div>
       <div class="print-preview-scroll">
-        <div id="print-preview-paper" class="thermal-paper width-80mm">
-          <!-- Rendered HTML of receipt or KOT -->
-        </div>
+        <div id="print-preview-paper" class="thermal-paper width-80mm"></div>
       </div>
       <div class="modal-footer-btns">
-        <button type="button" class="btn btn-secondary" data-close="modal-print">Close</button>
-        <button type="button" class="btn btn-kot" id="btn-print-both-now">Print KOT + Bill</button>
-        <button type="button" class="btn btn-primary" id="btn-print-now">Print Now</button>
+        <button type="button" class="btn btn-secondary" data-close="modal-print">වසන්න</button>
+        <button type="button" class="btn btn-kot" id="btn-print-both-now">KOT + බිල් Print</button>
+        <button type="button" class="btn btn-primary" id="btn-print-now">Print කරන්න</button>
       </div>
     </div>
   </div>
 
-  <!-- Modal: Held / Open Orders -->
+  <!-- තබාගත් ඇණවුම් -->
   <div class="modal-backdrop hidden" id="modal-held" role="dialog" aria-modal="true" aria-labelledby="modal-held-title">
     <div class="modal-card modal-md">
       <div class="modal-header">
-        <h3 id="modal-held-title">Open / Held Orders</h3>
-        <button class="modal-close" data-close="modal-held" type="button" aria-label="Close">&times;</button>
+        <h3 id="modal-held-title">විවෘත / තබාගත් ඇණවුම්</h3>
+        <button class="modal-close" data-close="modal-held" type="button" aria-label="වසන්න">&times;</button>
       </div>
       <div class="modal-body">
-        <div id="held-orders-list" class="held-list">
-          <!-- Rendered by app.js -->
-        </div>
+        <div id="held-orders-list" class="held-list"></div>
       </div>
     </div>
   </div>
 
-  <!-- Modal: Order Detail Inspector -->
+  <!-- ඇණවුම් විස්තර -->
   <div class="modal-backdrop hidden" id="modal-order-detail" role="dialog" aria-modal="true" aria-labelledby="modal-detail-title">
     <div class="modal-card modal-md">
       <div class="modal-header">
-        <h3 id="modal-detail-title">Order Details</h3>
-        <button class="modal-close" data-close="modal-order-detail" type="button" aria-label="Close">&times;</button>
+        <h3 id="modal-detail-title">ඇණවුම් විස්තර</h3>
+        <button class="modal-close" data-close="modal-order-detail" type="button" aria-label="වසන්න">&times;</button>
       </div>
-      <div class="modal-body" id="order-detail-body">
-        <!-- Rendered by app.js -->
-      </div>
+      <div class="modal-body" id="order-detail-body"></div>
       <div class="modal-footer-btns">
-        <button type="button" class="btn btn-secondary" data-close="modal-order-detail">Close</button>
-        <button type="button" class="btn btn-kot" id="btn-detail-print-kot">Reprint KOT</button>
-        <button type="button" class="btn btn-primary" id="btn-detail-print-bill">Reprint Bill</button>
+        <button type="button" class="btn btn-secondary" data-close="modal-order-detail">වසන්න</button>
+        <button type="button" class="btn btn-kot" id="btn-detail-print-kot">නැවත KOT</button>
+        <button type="button" class="btn btn-primary" id="btn-detail-print-bill">නැවත බිල්</button>
       </div>
     </div>
   </div>
 
-  <!-- Modal: Add / Edit Menu Item -->
+  <!-- අලුත් ආහාරයක් / සංස්කරණය -->
   <div class="modal-backdrop hidden" id="modal-menu-item" role="dialog" aria-modal="true" aria-labelledby="modal-item-title">
     <div class="modal-card modal-md">
       <div class="modal-header">
-        <h3 id="modal-item-title">Add Menu Item</h3>
-        <button class="modal-close" data-close="modal-menu-item" type="button" aria-label="Close">&times;</button>
+        <h3 id="modal-item-title">ආහාරයක් එකතු කරන්න</h3>
+        <button class="modal-close" data-close="modal-menu-item" type="button" aria-label="වසන්න">&times;</button>
       </div>
       <form id="form-menu-item" class="modal-body">
         <input type="hidden" id="item-edit-id" />
         <div class="form-grid">
           <div class="field">
-            <label for="item-name-en">English Name</label>
-            <input type="text" id="item-name-en" class="input-field" placeholder="e.g. Chicken Kottu" required />
-          </div>
-          <div class="field">
-            <label for="item-name-si">Sinhala Name (for KOT)</label>
+            <label for="item-name-si">සිංහල නම</label>
             <input type="text" id="item-name-si" class="input-field sinhala-text" placeholder="උදා: චිකන් කොත්තු" required />
           </div>
           <div class="field">
-            <label for="item-category">Category</label>
+            <label for="item-name-en">English නම</label>
+            <input type="text" id="item-name-en" class="input-field" placeholder="e.g. Chicken Kottu" required />
+          </div>
+          <div class="field">
+            <label for="item-category">කාණ්ඩය</label>
             <select id="item-category" class="select-field full-w" required></select>
           </div>
           <div class="field">
-            <label for="item-size-mode">Portion Sizes</label>
+            <label for="item-size-mode">ප්‍රමාණයන්</label>
             <select id="item-size-mode" class="select-field full-w">
-              <option value="dual">Two Sizes (e.g. Regular / Large)</option>
-              <option value="single">Single Size</option>
+              <option value="dual">ප්‍රමාණ දෙකක් (කුඩා / ලොකු)</option>
+              <option value="single">එක ප්‍රමාණයක්</option>
             </select>
           </div>
           <div class="field full">
-            <label for="item-desc">Short Note / Includes (optional)</label>
-            <input type="text" id="item-desc" class="input-field" placeholder="e.g. with Chicken Leg, Egg, Salad, Raita" />
+            <label for="item-desc">කෙටි විස්තරයක් (අත්‍යවශ්‍ය නැත)</label>
+            <input type="text" id="item-desc" class="input-field" placeholder="උදා: චිකන් ලෙග්, බිත්තර, සලාද, රයිතා" />
           </div>
 
           <div id="size-fields-single" class="field full hidden">
-            <label for="item-price-single">Price (LKR)</label>
+            <label for="item-price-single">මිල (රුපියල්)</label>
             <input type="number" id="item-price-single" class="input-field" min="0" step="10" />
           </div>
 
           <div id="size-fields-dual" class="dual-size-row full">
             <div class="field">
-              <label for="item-s1-label">Size 1 Label</label>
-              <input type="text" id="item-s1-label" class="input-field" value="Regular" />
+              <label for="item-s1-label">ප්‍රමාණය 1</label>
+              <input type="text" id="item-s1-label" class="input-field" value="කුඩා" />
             </div>
             <div class="field">
-              <label for="item-s1-price">Size 1 Price (LKR)</label>
+              <label for="item-s1-price">මිල 1 (රු)</label>
               <input type="number" id="item-s1-price" class="input-field" min="0" step="10" />
             </div>
             <div class="field">
-              <label for="item-s2-label">Size 2 Label</label>
-              <input type="text" id="item-s2-label" class="input-field" value="Large" />
+              <label for="item-s2-label">ප්‍රමාණය 2</label>
+              <input type="text" id="item-s2-label" class="input-field" value="ලොකු" />
             </div>
             <div class="field">
-              <label for="item-s2-price">Size 2 Price (LKR)</label>
+              <label for="item-s2-price">මිල 2 (රු)</label>
               <input type="number" id="item-s2-price" class="input-field" min="0" step="10" />
             </div>
           </div>
@@ -848,25 +834,23 @@
           <div class="field full toggle-row">
             <label class="switch-label">
               <input type="checkbox" id="item-available" checked />
-              <span>Available (in stock for billing)</span>
+              <span>විකිණීමට තිබේ (තොග ඇත)</span>
             </label>
           </div>
         </div>
 
         <div class="modal-footer-btns">
-          <button type="button" class="btn btn-secondary" data-close="modal-menu-item">Cancel</button>
-          <button type="submit" class="btn btn-primary">Save Menu Item</button>
+          <button type="button" class="btn btn-secondary" data-close="modal-menu-item">අවලංගුයි</button>
+          <button type="submit" class="btn btn-primary">Save කරන්න</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Toast Container -->
+  <!-- Toast පණිවිඩ -->
   <div id="toast-container" class="toast-container no-print" aria-live="polite"></div>
 
-  <!-- =========================================================
-       DEDICATED THERMAL PRINT ROOT (Visible ONLY in @media print)
-  ========================================================== -->
+  <!-- ප්‍රින්ට් කලාපය -->
   <div id="print-area" class="print-only" aria-hidden="true"></div>
 
   <script src="./app.js"></script>
