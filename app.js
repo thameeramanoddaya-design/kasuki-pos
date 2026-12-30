@@ -395,7 +395,51 @@
     localStorage.setItem(STORAGE_KEYS.theme, state.theme);
   }
 
-  function applyPaperWidth(width) {
+  function applyPaperWidth(width) 
+  function isFullscreenActive() {
+    return Boolean(
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.msFullscreenElement ||
+      document.documentElement.getAttribute('data-fullscreen') === 'true'
+    );
+  }
+
+  function updateFullscreenUI() {
+    const active = isFullscreenActive();
+    const btn = $('#btn-fullscreen');
+    if (!btn) return;
+    btn.setAttribute('aria-pressed', String(active));
+    btn.title = active ? 'Full Screen ඉවත් කරන්න (Esc)' : 'Full Screen මාරු කරන්න';
+    btn.setAttribute('aria-label', btn.title);
+  }
+
+  async function toggleFullscreen() {
+    const docEl = document.documentElement;
+    try {
+      if (!isFullscreenActive()) {
+        if (docEl.requestFullscreen) {
+          await docEl.requestFullscreen();
+        } else if (docEl.webkitRequestFullscreen) {
+          docEl.webkitRequestFullscreen();
+        } else {
+          docEl.setAttribute('data-fullscreen', 'true');
+          updateFullscreenUI();
+          toast('iPhone/iPad Safari හි Full Screen සඳහා Share → Add to Home Screen භාවිත කරන්න.', 'info');
+        }
+      } else {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          await document.exitFullscreen();
+        } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+        docEl.removeAttribute('data-fullscreen');
+        updateFullscreenUI();
+      }
+    } catch {
+      toast('Full Screen මාරු කිරීමට නොහැකි විය.', 'warning');
+    }
+  }{
     document.documentElement.setAttribute('data-paper-width', width === '58mm' ? '58mm' : '80mm');
   }
 
@@ -2519,7 +2563,18 @@
     $('#cart-backdrop').classList.add('hidden');
   }
 
-  function bindEvents() {
+  
+   function bindEvents() {
+    $$('.nav-tab').forEach((tab) => tab.addEventListener('click', () => switchView(tab.dataset.view)));
+    $('#btn-theme-toggle').addEventListener('click', () => applyTheme(state.theme === 'dark' ? 'light' : 'dark'));
+
+    // ... ඔයාගේ අනෙක් listeners ඔක්කොම මෙතන එහෙමම තියන්න ...
+
+    $('#btn-fullscreen')?.addEventListener('click', toggleFullscreen);
+    document.addEventListener('fullscreenchange', updateFullscreenUI);
+    document.addEventListener('webkitfullscreenchange', updateFullscreenUI);
+    document.addEventListener('MSFullscreenChange', updateFullscreenUI);
+  }function bindEvents() {
     $$('.nav-tab').forEach((tab) => tab.addEventListener('click', () => switchView(tab.dataset.view)));
     $('#btn-theme-toggle').addEventListener('click', () => applyTheme(state.theme === 'dark' ? 'light' : 'dark'));
 
